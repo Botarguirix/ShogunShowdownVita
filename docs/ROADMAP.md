@@ -1,0 +1,122 @@
+# Shogun Showdown PS Vita — Roadmap
+
+Leyenda: ✅ visto en la Vita · 🖥️ solo en PC (incluye Vita3K) · ⬜ pendiente · ⚠️ estimación.
+
+## Decisiones del usuario
+| Decisión | Estado |
+|---|---|
+| Ruta A (motor propio + lógica traducida), ver [VIABILIDAD.md](VIABILIDAD.md) | Decidido (23-12-2026) |
+| 60 FPS fijos | Decidido (23-12-2026) |
+| Relojes 500/222 MHz | Decidido (los sube el usuario) |
+| Primero al 100 % en Vita3K, con carpeta propia | Decidido |
+
+## Fases
+| # | Hito | Se da por hecho cuando… | Estado |
+|---|---|---|---|
+| H0 | Viabilidad: copia legal, medidas, ruta | Informe entregado | 🖥️ |
+| H1 | Vita3K propio en `work/vita3k` y programa mínimo | Se ve una imagen de prueba en ese Vita3K | 🖥️ |
+| H2 | Leer los archivos originales del juego | Se dibuja la pantalla de título con sus imágenes, letras y música | ✅ portada en la Vita con sus imágenes, letras y movimiento. El sonido se genera sin errores, pero nadie lo ha escuchado |
+| H3 | Traductor de la lógica | Todos los métodos del juego se traducen y arrancan sin errores | 🖥️ juego entero traducido; 0 excepciones en partidas normales automáticas. En la Vita, 0 excepciones en los minutos probados |
+| H4 | Menús, opciones y controles de Vita | Se navega todo el menú con botones | 🖥️ todas las páginas, también Teclado, Mouse y Borrar partida (25-12-2026). Cambiar una tecla solo se puede cancelar (START o círculo): la Vita no tiene teclado. ✅ en la Vita solo se han visto la portada y los dibujos de los botones |
+| H5 | Primer combate | Se gana una sala completa, con las mismas reglas que en PC | 🖥️ combates completos hasta los jefes. ✅ tutorial visto en la Vita |
+| H6 | Primera prueba en la consola | Captura del combate y primeras cifras reales | ✅ hecho el 24-12-2026 en una PCH-2000 (cifras abajo) |
+| H7 | Partida completa | Mapa, tiendas, campamento, jefes y final | 🖥️ mapa, tiendas, campamento, jefes, Shogun, final y jefe secreto |
+| H8 | Todo el contenido | Todos los héroes, losetas, enemigos, desbloqueos, idiomas y guardado | 🖥️ 5 héroes, días 1 y 7, desbloqueos y guardado; las 42 losetas del héroe usadas; aparecen los 22 enemigos normales y los 15 jefes, y atacan todos menos Barricade, Dummy, Thorns y CorruptedProgeny, a los que no se ha visto atacar (25-12-2026, en PC). Sin comprobar una a una las habilidades |
+| H9 | Luces, brillo y partículas como el original | Comparación lado a lado con el PC | 🖥️ luces, brillo, color y partículas. En la Vita el brillo se calcula con menos muestras (ver abajo) |
+| H10 | 100 % en Vita3K | Lista completa de pruebas sin fallos | 🖥️ casi: el repaso de losetas, enemigos y jefes se ha hecho en PC; en Vita3K, portada, Teclado, tutorial, combates y un jefe (Iwao) |
+| H11 | Rendimiento y límites en la consola | FPS fijos, RAM, VRAM y audio dentro de límite en las zonas pesadas | ⬜ en curso: 34 FPS en el tutorial con relojes de fábrica; la 00.09 va a 34-44 FPS con relojes de fábrica y el sonido ya cumple; falta medir a 500/222 |
+| H12 | Publicación | VPK público sin nada del juego y convertidor probado en limpio | 🖥️ convertidor probado en limpio y paquete público preparado; sin publicar. No puede haber un VPK público jugable (ver abajo) |
+
+H6 se adelanta a H10 a propósito: Vita3K no sirve para medir la velocidad real, y conviene saber pronto si las luces caben.
+
+## En la Vita (24-12-2026, PCH-2000)
+Relojes de fábrica: CPU 333, bus 222, GPU 111 MHz. **A 500/222 aún no se ha medido.** El juego no cambia los relojes.
+| Versión | Portada | Tutorial | Qué limitaba |
+|---|---|---|---|
+| 00.06 inicial | 17 FPS | sin medir | `[GPU-bound]` efectos de brillo y color a pantalla completa |
+| 00.06 con el dibujo nuevo | 44 FPS | 34 FPS | `[GPU-bound]` a 111 MHz; el procesador usa 4-6 ms en la portada y 13-15 ms en el tutorial |
+| 00.07 | sin medir | sin medir | Compilada y probada solo en Vita3K |
+| 00.08 (25-12-2026, PCH-1010) | 44 FPS | sin medir; combates y jefe Daisuke 34-42 FPS, tienda 32, mapa 24-29 | Portada `[GPU-bound]` a 111 MHz (procesador 3,7 ms). Mapa `[CPU-bound]` y también `[GPU-bound]`: 18-25 ms de procesador. Combate: 12-23 ms de procesador y además espera a la gráfica |
+
+**00.08 con relojes de fábrica (333/222/111):** 0 excepciones; montón hasta 65 MiB; memoria gráfica de vitaGL 91 de 96 MiB en uso, sin llenarse (el total de la consola no se ha medido); núcleos 50-84 / 10-18 / 2-3 / 14-26 %. Tirones: 5,2 s al entrar en la partida (antes 26 s) y picos de 0,1-0,3 s al cambiar de sala. **Sonido 1,34 ms en la portada y 1,4-3,2 en partida: sigue sin cumplir** el límite de 1 ms. Primer arranque: 20 s hasta la portada (preparar gráficos y cargar).
+
+- **Lógica del juego:** 0,8-1 ms por cuadro en la portada y 4-5 ms en el tutorial.
+- **Espera al entrar en la partida (00.06): 26 s**, y la memoria gráfica llena (0 MiB libres). Causa: 240 MiB de imágenes sin comprimir. En la 00.07 van con paleta de colores, sin pérdida (865 imágenes; 815 comprobadas, idénticas; las 50 de letras, solo a la vista): unos 75 MiB si se cargaran todas (calculado). Falta medirlo en la consola.
+- **Primer arranque:** 11 s preparando gráficos. La 00.07 los guarda hechos; en Vita3K el arranque siguiente baja de 7,0 a 1,6 s.
+- **Sonido (00.06):** de 1,4 ms por cuadro en la portada a 3,3 en el tutorial, a 333 MHz: **no cumple** el límite de 1 ms. La 00.07 guarda en memoria los efectos cortos ya descodificados (hasta 10 MiB; `tools/prueba_audio.cpp` comprueba que suenan igual). Falta medirla. Va en el núcleo 1.
+- **Pendiente en la consola:** medir la 00.09 a 500/222 (ya instalada en la PCH-1010 con su `texturas.bin`; el de la PCH-2000 es de una versión anterior y le faltan las letras), jugar una partida completa y escuchar el sonido.
+
+## Mapa y sonido (00.09, 25-12-2026) ✅ medido en la consola (PCH-1010)
+Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una partida por versión. 0 excepciones. A 500/222 sigue sin medirse. Nadie ha escuchado el sonido.
+| Zona | 00.08 | 00.09 |
+|---|---|---|
+| Mapa | 24-25 FPS, procesador 24,5 ms | 41 FPS, 16,9 ms `[CPU-bound]` hilo principal |
+| Campamento | 41 FPS, 16,5 ms | 40 FPS, 12,9 ms `[GPU-bound]` a 111 MHz |
+| Jefe Daisuke | 34-37 FPS, 16-23 ms | 36-38 FPS, 12,6-16,8 ms `[GPU-bound]` a 111 MHz |
+| Portada | 44 FPS, 3,7 ms | 44 FPS, 3,4 ms `[GPU-bound]` a 111 MHz |
+| Sonido por cuadro (medio) | 1,3-3,2 ms | 0,09-0,19 ms: **cumple** (peor pico 1,03 ms; antes 96) |
+
+- El ayudante usa 0,8-1,1 ms por cuadro en el núcleo 2; los primeros 8 s tras la portada prepara los efectos y lo ocupa hasta el 92 %. Música tarde: 0 veces.
+- Coste: el montón sube de 61 a 76 MiB por los efectos ya preparados. Entrar en la partida sigue dando un tirón de unos 5,7 s.
+- **Mapa:** con el mapa abierto se seguía pintando entera la sala de detrás. Ahora se quita lo que tapa una imagen opaca (`quitaTapado` en `src/dibujo/cuadro.cpp`): superficie del juego por cuadro de 1,90 a 0,64 millones de puntos, y de 1.407 a 882 vértices.
+- **Procesador:** lo que cae fuera de la pantalla se descarta antes de calcularlo; cada vértice de los letreros se calcula una vez; solo se recoloca lo que se movió; el orden de pintado se decide con un número. Vale para todo el juego, no solo el mapa.
+- **Sonido:** un hilo ayudante en el núcleo 2 descodifica la música por delante (0,28 s) y deja listos los efectos cortos (hasta 24 MiB); el hilo del sonido solo suma. Transformada de Vorbis propia con NEON (`src/audio/cuentas.cpp`), 2,5-5 veces más rápida que la de libvorbis en PC.
+- **Comprobado en PC:** misma partida antes y después, 248 imágenes: diferencia máxima 1 de 255 en unos pocos puntos (redondeo). Sonido de las partidas: diferencia máxima 2 de 32767, inaudible; con el ayudante, 12 sonidos enteros con la misma diferencia máxima.
+- **Sustitutos sin copiar código (después de la 00.09 instalada en la consola):** `Juego.cs` llama ahora a los métodos del juego en vez de reescribirlos. En PC, 116 fotos idénticas a las de antes. Esta compilación no se ha instalado en la consola.
+- 11 recorridos de menú, 0 excepciones.
+- **En Vita3K:** campamento, mapa, combate y un jefe, sin errores nuevos; la música nunca llegó tarde. Sus tiempos son los del PC y no valen.
+- El registro dice ahora qué limita en cada medida (`limite: [CPU-bound]`...) y cuánto usa el ayudante.
+
+## Qué nos falta según VitaComun4Claude (revisado el 25-12-2026)
+| Qué | Estado |
+|---|---|
+| Menú MODS con las 15 fuentes, las del sistema y la original (obligatorio en ports nuevos) | ⬜ no hay menú MODS |
+| Recortes de efectos que se puedan apagar en MODS (partículas, luces, halos), con «Original» | ⬜ permitidos por la regla del 25-12-2026 si no se llega a 60; nunca controles, daño ni avisos de ataque |
+| Táctil en menús y combate | ⬜ tocar solo enseña información |
+| Usar los 4 núcleos | ⬜ a medias: el juego en el 0, sonido en el 1 y ayudante en el 2 |
+| Medir a 500/222, y el total de RAM y VRAM | ⬜ |
+| Partida completa y sesión de una hora en la consola | ⬜ |
+| GIF para comprobar el movimiento | ⬜ solo fotos sueltas |
+| Hilo vigilante que anote dónde se queda si se cuelga | ⬜ |
+
+## Cómo se pinta en la Vita
+- Cada cambio de lámina cuesta unos 0,7 ms a 111 MHz aunque sea diminuta: por eso hay pocas.
+- El fondo lleva sus dos ajustes de color a 480x270; solo los letreros se ajustan a 960x544.
+- Los halos se calculan uno en cada cuadro (llegan con uno o dos de retraso) y con 9 muestras en vez de 25. La suma del halo se hace en gamma 2. Son aproximaciones: a la vista igual, no idénticas píxel a píxel.
+- `opciones.txt` en la carpeta de datos: `medir` (tiempo de cada etapa) y `banco` (coste de cada operación). Borrarlo al acabar.
+
+## Botones
+- L y R: moverse (los gatillos del mando). Tocar la pantalla: información. SELECT: mapa. Con el reparto clásico, tocar a la derecha o a la izquierda hace de gatillo derecho o palanca pulsada.
+- La primera vez se eligen solos el mando y los dibujos de PlayStation.
+
+## Público
+- La lógica traducida lleva código derivado del juego, así que un VPK jugable es siempre personal. Lo que se puede compartir es `build/publico/ShogunShowdownVita-<versión>-convertidor.zip` (`tools/haz_publico.py`): motor, traductor, convertidor y arte propio.
+- `tools/convierte.ps1` hace el VPK personal y la carpeta de datos desde la copia de Steam. Probado en una carpeta limpia de este PC (con las herramientas ya instaladas), no en otro PC.
+
+## Traductor (medido en PC)
+| Medida | Resultado |
+|---|---|
+| Arranque y título | 13.000 métodos traducidos, unos 1.570 del juego; 0 sin soporte |
+| Juego entero (`tools/cobertura.sh`, 25-12-2026) | 30.617 métodos con librerías, 8.228 del juego; 0 sin soporte. La comprobación del C++ generado es del 23-12-2026; sin repetir tras los cambios |
+| Lo que falta en el motor para el juego entero | 148 funciones de Unity/.NET sin hacer (eran 321) y 40 de .NET apartadas; lista en `build/gen_todo/informe.txt` |
+| Cálculos contra el juego original | 50 funciones, 3.120 casos: idénticos bit a bit en PC (repetido el 25-12-2026). En Vita sin comprobar |
+| Memoria | Con una limpieza forzada en cada cuadro, misma secuencia y misma imagen en 1.200 cuadros |
+
+La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó de unos 55 ms a 7 ms, sin perder refrescos. Hay que medirla en la consola. El paso de tiempo es fijo (1/60 s): si se pierde un refresco, el juego se retrasa en vez de saltar.
+
+## Zonas que medir primero en la consola
+`ShogunCastle_BossRoom` (89 imágenes, 22 luces, 15 grupos de partículas), `Camp_Room` (137 imágenes), `PortCity_Wave_9_Room` (19 luces) y el mapa (232 imágenes, 28 luces).
+
+## Última build
+| Fecha | VPK (SHA-256) | RAM pico | VRAM pico | Audio | Núcleos 0/1/2/3 | FPS | Relojes | Estado |
+|---|---|---|---|---|---|---|---|---|
+| 23-12-2026 | 00.01 (`089979654a72…b0339`) | sin medir | sin medir (Vita3K no da un dato fiable) | sin sonido aún | sin medir (solo se usa el 0) | 60,0 en Vita3K; 1,1–2,5 s de espera al arrancar | no aplica | 🖥️ título fijo, idéntico a la versión de PC |
+| 23-12-2026 | 00.02 (`8A7662967C35…15261C`) | sin medir | sin medir (Vita3K no da un dato fiable) | sin sonido aún | sin medir (solo se usa el 0) | 60,0 en Vita3K; unos 1,2–1,4 s perdidos al arrancar | no aplica | 🖥️ título en movimiento; dos capturas (9,82 s y 32,02 s) idénticas a la versión de PC |
+| 24-12-2026 | 00.03 (`6820ADDF32B4…663931`) | sin medir | sin medir (Vita3K no da un dato fiable) | sin sonido aún | sin medir (solo se usa el 0) | 60 en Vita3K en reposo; unos 2 s de carga al arrancar y un tirón al abrir opciones | no aplica | 🖥️ título y menú con letras, en español, manejado con los botones |
+| 24-12-2026 | 00.06 con el dibujo nuevo | montón del juego hasta 84 MiB (el total no se ha medido) | llena al entrar en la partida: no cumple | 1,4 ms en la portada y hasta 3,3 en el tutorial: no cumple | 22-54 / 10-19 / 1-3 / 16-30 % | 44 portada, 34 tutorial | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-2000): portada y tutorial; no llega a 60 |
+| 24-12-2026 | 00.07 (`2C83418676BB…D62739`) | montón 51 MiB en Vita3K | sin medir en la consola | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ de la portada a los combates, sin errores; el Shogun y el final, con la misma versión antes del último cambio de sonido |
+| 25-12-2026 | 00.08 (`C1009301D094…DEB47C9`) | montón 65 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 1,3-3,2 ms: no cumple | 50-84 / 10-18 / 2-3 / 14-26 % | 44 portada, 34-42 combate, 24-29 mapa | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): campamento, combate, Daisuke, tienda y cuevas; no llega a 60. 🖥️ portada, Teclado, tutorial, combates y un jefe en Vita3K, sin errores. Arregla «Restablecer» en Teclado y Mouse, el cambio de tecla con el mando, la velocidad de unas partículas del tutorial y un error del original con la mano vacía |
+| 25-12-2026 | 00.09 (`0F09383987B9…52180C`) | montón 76 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 0,09-0,19 ms: cumple | 44-72 / 3-4 / 6-8 / 13-25 % | 44 portada, 41 mapa, 34-42 combate | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): portada, campamento, mapa, combate y Daisuke, sin errores; no llega a 60 |
+
+## Recortes hechos (desactivables)
+Ninguno.

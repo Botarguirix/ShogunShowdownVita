@@ -1,1 +1,79 @@
-# ShogunShowdownVita
+# Shogun Showdown PSVITA
+
+**`ULTRA IA VIBECODED!`** · [Español](#español) · [English](#english)
+
+## Español
+Motor propio para PS Vita (no es un emulador) que ejecuta **tu copia legal** de *Shogun Showdown*. La lógica se traduce en tu PC a partir de tus archivos.
+
+**Versión 0.0.9-alpha** · Title ID `SHGN00001` · Estado: se juega en la consola; 34-44 FPS con los relojes de fábrica, sin llegar todavía a los 60 previstos. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
+
+### 🤖 Proyecto 100 % "vibecoded"
+Todo el código, las herramientas, las pruebas y la documentación los ha escrito una IA. El usuario dirige, prueba en la consola y da su opinión. Puede haber errores que nadie ha revisado a mano.
+
+| Modelo de IA | Uso |
+|---|---|
+| **Claude Opus 5.6** (Anthropic), con Claude Code | Diseño, código, pruebas y documentación |
+
+### ⚠️ Aviso legal
+- **Este proyecto no apoya ni facilita la piratería.** Hace falta tu propia copia comprada en Steam. No pidas ni compartas archivos del juego.
+- Aquí no hay nada del juego: ni código, ni imágenes, ni música, ni textos.
+- **No hay un VPK para descargar.** El que generas lleva lógica traducida del juego: es solo para ti, no lo compartas.
+- Proyecto de aficionados, sin ánimo de lucro y sin relación con los autores del juego, Steam ni Sony.
+
+### Versión de Steam necesaria
+| Dato | Valor |
+|---|---|
+| App ID | 2084000 |
+| Versión / build | 1.0.2.1 / 20620547 |
+| `ShogunShowdown_Data\Managed\Assembly-CSharp.dll` | 811.008 bytes |
+| SHA-256 | `5a8f16801410e4ad3e3d510443fdce2875110ce3c7e243f1ddc83d3294bce8f0` |
+
+```powershell
+Get-FileHash "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown\ShogunShowdown_Data\Managed\Assembly-CSharp.dll" -Algorithm SHA256
+```
+
+### Requisitos
+- PS Vita con HENkaku/Ensō, VitaShell y `libshacccg.suprx` en `ur0:data/`. Unos 120 MB libres en `ux0:`.
+- PC con Windows y los programas de [Qué instalar](docs/HERRAMIENTAS.md#1-qué-instalar).
+- El port no cambia los relojes. Subirlos (el objetivo es 500/222 MHz) es decisión tuya: más calor y desgaste.
+
+### Instalación
+1. `pwsh tools/convierte.ps1 -Juego "C:\...\Shogun Showdown"` (tarda unos minutos y no cambia nada en la carpeta del juego).
+2. Instala `build\entrega\shogun.vpk` con VitaShell.
+3. Copia la carpeta `shogunshowdown` de `build\entrega\ux0_data` dentro de `ux0:data/`.
+
+La primera vez que se abre tarda más, porque prepara los gráficos. Las partidas se guardan en `ux0:data/shogunshowdown/partida`.
+
+### Controles
+| Acción | Botón |
+|---|---|
+| Elegir | Cruceta o palanca izquierda |
+| Moverse | L / R |
+| Mapa | SELECT |
+| Información | Tocar la pantalla |
+| Resto de acciones | Las que indica el juego en pantalla, con los botones de PlayStation |
+
+Se cambia el reparto en Opciones › Controles.
+
+### Compilar
+```bash
+bash tools/compila.sh vita
+```
+Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md)**.
+
+### Créditos
+*Shogun Showdown* es de sus autores (Roboatino). Hecho con [VitaSDK](https://vitasdk.org), [vitaGL](https://github.com/Rinnegatamante/vitaGL), vitaShaRK, libvorbis/libogg y zlib.
+
+### Documentación
+[Herramientas](docs/HERRAMIENTAS.md) · [Estado y medidas](docs/ROADMAP.md) · [Viabilidad](docs/VIABILIDAD.md)
+
+## English
+A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. Game logic is translated on your PC from your files.
+
+**Version 0.0.9-alpha.** Playable on hardware at 34-44 FPS with stock clocks; the 60 FPS target is not reached yet and a full run has not been tested on the console.
+
+- **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** (Anthropic) with Claude Code. The user directs and tests.
+- **Legal:** this project does not support piracy. Nothing from the game is included. There is no VPK to download: the one you build contains translated game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.
+- **Required version:** Steam App ID 2084000, version 1.0.2.1, build 20620547 (hash above).
+- **Build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), run `pwsh tools/convierte.ps1 -Juego "<game folder>"`, install `build\entrega\shogun.vpk` and copy `shogunshowdown` from `build\entrega\ux0_data` into `ux0:data/`. `ur0:data/libshacccg.suprx` is required.
+- **Clocks:** the port never changes them; raising them is your choice and means more heat and wear.

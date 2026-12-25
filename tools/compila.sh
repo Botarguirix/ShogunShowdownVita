@@ -1,0 +1,24 @@
+#!/bin/bash
+# Traduce la logica y compila. Uso: tools/compila.sh pc|vita|todo|prueba
+set -e
+GEN=build/gen OBJ=build/pc/obj EXE=build/pc/shogun_pc.exe
+[ "$1" = prueba ] && GEN=build/gen_prueba OBJ=build/pc/obj_prueba EXE=build/pc/prueba.exe
+cd "$(dirname "$0")/.."
+export VITASDK="${VITASDK:-C:/vitasdk}"; export PATH="/c/msys64/ucrt64/bin:$(cygpath -u "$VITASDK")/bin:$PATH"
+JUEGO="${SHOGUN_DATOS:-C:/Program Files (x86)/Steam/steamapps/common/Shogun Showdown/ShogunShowdown_Data}"
+PY="${PYTHON:-$(command -v py >/dev/null && py -3 -c "import sys;print(sys.executable)" | tr -d "\r" || command -v python)}"
+. tools/traduccion.sh
+[ -f build/cs/VitaPuente.dll ] && [ -z "$(find src/cs tools/compila_cs.ps1 -newer build/cs/VitaPuente.dll)" ] || pwsh -NoProfile -File tools/compila_cs.ps1 "$JUEGO/Managed"
+"$PY" tools/traductor/traduce.py "$JUEGO/Managed" $GEN "${TRADUCE[@]}" --partes 24 $([ "$1" = prueba ] && echo --pruebas || true)
+if [ "$1" != vita ]; then
+  mkdir -p $OBJ
+  F="-std=c++17 -O2 -Isrc -I$GEN -fwrapv -fno-strict-aliasing -ffp-contract=off $([ "$1" = prueba ] && echo -DPRUEBA || true)"
+  for f in src/unity/*.cpp src/rt/*.cpp src/audio/*.cpp src/dibujo/*.cpp src/pc/*.cpp $GEN/*.cpp; do
+    o=$OBJ/$(basename "$f" .cpp).o; W="-Wall -Wextra -Wno-invalid-offsetof"; [[ $f == build/* ]] && W="-w -O1"
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ $GEN/tipos.h -nt "$o" ] || [ -n "$(find src -name '*.h' -newer "$o")" ]; then echo "g++ $F $W -c '$f' -o '$o'"; fi
+  done | xargs -d '\n' -P 12 -I{} bash -c '{}'
+  for o in $OBJ/codigo_*.o; do [ -f $GEN/$(basename $o .o).cpp ] || rm -f "$o"; done
+  g++ $OBJ/*.o -static -o $EXE -lvorbis -logg -lz
+  echo "PC listo"
+fi
+if [ "$1" != pc ] && [ "$1" != prueba ]; then cmake -S . -B build/vita -G Ninja >/dev/null && cmake --build build/vita; fi

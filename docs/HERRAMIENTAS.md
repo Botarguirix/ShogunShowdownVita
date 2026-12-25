@@ -1,0 +1,194 @@
+# Generar el port y usar las herramientas
+
+Todo se ejecuta desde la carpeta del proyecto. Las órdenes `bash …` van en Git Bash; las `pwsh …`, en PowerShell 7.
+Nada de esto cambia la carpeta del juego. Lo que se genera va a `build/` y `work/`, que **no se suben ni se comparten**: llevan partes del juego.
+
+## 1. Qué instalar
+| Qué | Para qué | Probado con |
+|---|---|---|
+| *Shogun Showdown* de Steam, versión 1.0.2.1 (build 20620547) | De ahí sale la lógica y todos los datos | Se comprueba con su SHA-256 |
+| [Git para Windows](https://git-scm.com) | Ejecutar los `.sh` | — |
+| [PowerShell 7](https://github.com/PowerShell/PowerShell) | Compilar `src/cs` y los `.ps1` (Windows PowerShell 5 no vale) | 7.7.1 |
+| [Python 3](https://www.python.org) | Traductor y conversores | 3.12 |
+| [MSYS2](https://www.msys2.org) en `C:\msys64` | CMake, Ninja y la versión de PC | gcc 16.2, cmake 4.4.5 |
+| [VitaSDK](https://vitasdk.org) en `C:\vitasdk` | La versión de Vita | con vitaGL, vitaShaRK, SceShaccCgExt, mathneon, libvorbis, libogg, zlib y taiHEN |
+
+Paquetes de MSYS2 (en su ventana UCRT64):
+```bash
+pacman -S mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,libvorbis,libogg,zlib}
+```
+Solo para las pruebas con imágenes:
+```powershell
+py -3 -m pip install pillow numpy
+```
+
+Si algo está en otro sitio, se dice con variables:
+| Variable | Qué es | Si no se pone |
+|---|---|---|
+| `SHOGUN_DATOS` | Carpeta `ShogunShowdown_Data` | La de Steam en `C:/Program Files (x86)` |
+| `VITASDK` | Carpeta de VitaSDK | `C:/vitasdk` |
+| `PYTHON` | Programa de Python | El que encuentre `py -3` |
+
+## 2. Generar el VPK y los datos (lo normal)
+```powershell
+pwsh tools/convierte.ps1 -Juego "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown"
+```
+1. Comprueba la versión del juego y que no falte nada.
+2. Traduce la lógica y compila (varios minutos la primera vez). Si falla, el motivo queda en `convierte.log`.
+3. Copia los datos necesarios y prepara el sonido y las imágenes.
+
+Resultado en `build/entrega/` (o en `-Salida "<carpeta nueva>"`; tiene que estar vacía):
+- `shogun.vpk`: se instala con VitaShell.
+- `ux0_data/shogunshowdown/`: se copia dentro de `ux0:data/`.
+
+En la consola hace falta `ur0:data/libshacccg.suprx`. El primer arranque tarda más: prepara los gráficos y los guarda en `ux0:data/shogunshowdown/graficos/`.
+
+## 3. Compilar mientras se desarrolla
+```bash
+bash tools/compila.sh vita      # build/vita/shogun.vpk
+bash tools/compila.sh pc        # build/pc/shogun_pc.exe, sin ventana, para pruebas
+bash tools/compila.sh todo      # las dos
+bash tools/compila.sh prueba    # comparador con el juego original (apartado 6)
+```
+Solo recompila lo que cambió. No lanzar dos a la vez: comparten `build/gen`.
+
+**Cómo funciona:** `tools/compila_cs.ps1` compila `src/cs` → `tools/traductor/traduce.py` pasa la lógica .NET del juego a C++ en `build/gen` → se compila junto al motor de `src/`.
+
+| Para cambiar… | Dónde |
+|---|---|
+| Qué se traduce (escenas, piezas omitidas) | `tools/traduccion.sh` |
+| Una función interna de Unity que falta | `src/rt/`, con el nombre `n_<Tipo>_<Metodo>`; el traductor la encuentra solo |
+| El comportamiento de un método del juego | `src/cs/Juego.cs`: clase `S_<Tipo>` y método con el mismo nombre. Si dentro se llama a ese mismo método, se ejecuta el del juego: **así no se copia su código** |
+| Versión y nombre | `CMakeLists.txt` |
+
+Si cambia `tools/texturas.py` hay que rehacer los datos y volver a copiarlos:
+```bash
+py -3 tools/prepara_datos.py "<carpeta del juego>" "<copia de ShogunShowdown_Data para la Vita>"
+```
+Deja `cabeceras.bin` (sin él no hay sonido) y `texturas.bin`. Para tener sonido también en PC, copiar `cabeceras.bin` a `work/datos/`.
+
+## 4. Probar en PC
+```bash
+PARTIDA=work/partida_pc IDIOMA=es FOTOS=100,200 build/pc/shogun_pc.exe "<ShogunShowdown_Data>" level0 work/foto.bmp 300
+```
+Juega 300 cuadros y deja `work/foto.bmp` (el último) y `work/foto_100.bmp`, `work/foto_200.bmp`. La carpeta de `PARTIDA` debe existir y ser propia: **nunca la de Steam**.
+
+| Variable | Qué hace |
+|---|---|
+| `PARTIDA=` | Carpeta de guardado |
+| `IDIOMA=es` | Idioma del sistema |
+| `BOTONES=` | Archivo de pulsaciones (ver abajo) |
+| `FOTOS=100,200` | Guarda esos cuadros |
+| `SONIDO=salida.wav` | Guarda el sonido |
+| `CABECERAS=` | Carpeta de `cabeceras.bin` (si no, `work/datos`) |
+| `AZAR=1798200000` | Fija el azar: dos partidas salen idénticas |
+| `PILA=1` | Dice dónde nace cada error; añadir `2>&1 \| py -3 tools/pila.py` para ver nombres |
+| `TANDAS=1` | Lista lo que se pinta y cuánto ocupa |
+| `TIEMPOS=1` | Avisa de los cuadros que tardan más de 2 ms |
+| `TRAZA=1` | Lista los cambios de imagen |
+| `PERFIL=archivo` | Mide dónde se va el tiempo; se lee con `py -3 tools/perfil.py archivo` |
+| `LIMPIA_SIEMPRE=1` | Fuerza la limpieza de memoria en cada cuadro |
+
+### Pulsaciones y jugador automático
+```bash
+py -3 tools/pulsa.py botones.txt 150 50 x x abajo x "nada*6" bot1
+```
+Desde el cuadro 150, una pulsación cada 50. Nombres: `x o c t` (✕ ○ □ △), `arriba abajo izq der`, `l r l2 r2`, `start select`, `ti td` (tocar a la izquierda o a la derecha), `nada`; `nombre*n` repite.
+
+`bot<n>` juega solo desde ahí, con `n = semilla + 1000 × opción`, más `10 × héroe + día` dentro de la opción:
+| Opción | Qué hace |
+|---|---|
+| 0 | Juego normal |
+| 100 | Rápido |
+| 200 | Prueba todas las fichas (las cambia a la fuerza: provoca errores que no son del port) |
+| 300 | Hace salir a todos los enemigos |
+| 400 | Salta de jefe en jefe (el error de `MicroMap.ExitRoom` es del salto) |
+
+Ejemplo: `bot400004` es la opción 400 con la semilla 4. El jugador automático da monedas y desbloquea cosas: usar siempre una copia de la partida.
+
+### Comprobaciones hechas
+| Orden | Qué comprueba |
+|---|---|
+| `bash tools/pruebas_menu.sh` | Recorre todos los menús. Tarda alrededor de 1 minuto; fotos en `work/capturas`, registros en `work/pr` |
+| `bash tools/juega_partidas.sh <exe> <nombre>` | Juega 4 partidas repetibles y guarda fotos y sonido en `work/partidas/<nombre>` |
+| `py -3 tools/compara_partidas.py <nombre1> <nombre2>` | Dice si dos versiones se ven y suenan igual |
+| `py -3 tools/mosaico.py <nombre> 100,200` | Junta varias fotos de `work/capturas` en una |
+
+**Antes y después de un cambio:** guardar una copia de `shogun_pc.exe`, hacer el cambio, compilar y:
+```bash
+bash tools/juega_partidas.sh build/pc/antes.exe antes
+bash tools/juega_partidas.sh build/pc/shogun_pc.exe ahora
+py -3 tools/compara_partidas.py antes ahora
+```
+Necesita en `work/base/` una partida con el tutorial terminado (`Options.dat` y `SaveData.dat`): sirve la de `ux0:data/shogunshowdown/partida/` o la de una carpeta `PARTIDA`.
+
+## 5. Probar en Vita3K
+Vita3K propio en `work/vita3k/`: el programa en `emu/` y `config.yml` al lado, con `pref-path` apuntando a `work\vita3k\fs\` y `backend-renderer: OpenGL`. Los datos van en `work/vita3k/fs/ux0/data/shogunshowdown/`.
+```powershell
+pwsh tools/vita3k.ps1 -Nombre prueba -Segundos 25
+```
+Instala el VPK, lo abre, guarda `work/capturas/prueba.png`, lo cierra y enseña el registro. Con `-Dejar` sigue abierto y dice su PID, para mandarle teclas:
+```powershell
+pwsh tools/teclas_v3k.ps1 -Id 1234 -Teclas Space,Down,X -Nombre menu
+```
+Space = ✕, X = ○, C = △, Z = □. `tools/compara_instante.py <_Data> <captura.png> <desde> <hasta>` busca qué cuadro de PC coincide con una captura.
+
+Los tiempos y la memoria de vídeo de Vita3K **no valen** para la consola. Si la captura de la ventana sale negra, usar `fotos.txt`.
+
+## 6. Probar en la Vita
+Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
+| Archivo | Qué hace |
+|---|---|
+| `botones.txt` | Pulsaciones de `tools/pulsa.py`; el juego se maneja solo |
+| `fotos.txt` | Números de cuadro; deja `foto_<n>.bmp` |
+| `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación |
+| `ver.txt` | Enseña todas las láminas a la vez |
+
+`registro.txt` se rehace en cada arranque. Cada pocos segundos dice:
+- `fps`, tiempo del procesador (`CPU`), de la lógica y refrescos perdidos;
+- `partes`: preparar, componer, pintar y entregar; y los relojes;
+- `limite`: qué frena, `[CPU-bound]` o `[GPU-bound]`;
+- `recursos`: uso de cada núcleo, memoria y sonido por cuadro.
+
+Al enviar archivos con vita-agent: si se manda otra vez el mismo archivo al mismo sitio tras borrarlo en la consola, puede responder `verified:true` sin copiarlo. Usar un `--transfer-state` nuevo.
+
+## 7. Herramientas de estudio
+Solo leen la copia de Steam.
+| Orden | Qué hace |
+|---|---|
+| `py -3 tools/medir_unity.py <_Data>` | Cuenta objetos, imágenes y sonidos |
+| `py -3 tools/componentes_unity.py <_Data>` | Cuenta guiones, sombreadores y materiales |
+| `py -3 tools/mira_anim.py <_Data> [nombre]` · `mira_part.py <_Data> [-v]` | Leen animaciones y partículas y comprueban que cuadran |
+| `py -3 tools/icall_unity.py <UnityPlayer.dll> <Tipo::Metodo>` | Localiza una función interna de Unity para entender cómo se comporta |
+| `bash tools/cobertura.sh` | Traduce el juego entero y dice qué falta; informe en `build/gen_todo/informe.txt` |
+
+**Cálculos contra el juego original**, en este orden:
+```bash
+bash tools/compila.sh prueba
+pwsh tools/prueba_original.ps1
+build/pc/prueba.exe --prueba work/casos.txt work/distintos.txt
+```
+
+**Sonido:** descodifica los 150 sonidos y comprueba que al repetirse suenan igual.
+```bash
+export PATH=/c/msys64/ucrt64/bin:$PATH
+g++ -std=c++17 -O2 -Isrc tools/prueba_audio.cpp src/audio/*.cpp -static -o build/pc/prueba_audio.exe -lvorbis -logg
+build/pc/prueba_audio.exe "<ShogunShowdown_Data>" work/datos
+```
+
+## 8. Compartir
+```bash
+py -3 tools/haz_livearea.py     # rehace el icono y la LiveArea (arte propio)
+py -3 tools/haz_publico.py      # build/publico/ShogunShowdownVita-<versión>-convertidor.zip
+```
+`haz_publico.py` se niega si encuentra rutas personales, direcciones o correos. **El VPK nunca se comparte**: lleva la lógica traducida del juego.
+
+## Si algo falla
+| Qué se ve | Qué hacer |
+|---|---|
+| «esta no es la version 1.0.2.1» | Verificar los archivos en Steam; otras versiones no están probadas |
+| `Falta build/gen` | Usar `tools/compila.sh vita`, no `cmake` a mano |
+| Juego sin sonido | Falta `cabeceras.bin` en `ShogunShowdown_Data` |
+| Letras o imágenes que faltan | `texturas.bin` de una versión anterior: rehacerlo con `prepara_datos.py` |
+| El juego se maneja solo | Quedó un `botones.txt` en la consola |
+| Se cierra al arrancar en la Vita | Comprobar `ur0:data/libshacccg.suprx` y mirar `registro.txt` |
