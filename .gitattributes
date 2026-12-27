@@ -3,3 +3,4 @@
 *.png binary
 *.ttf binary
 recursos/fuentes/licencias/*.txt -text
+*.bat text eol=crlf

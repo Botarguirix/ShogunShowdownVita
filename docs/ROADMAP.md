@@ -46,6 +46,12 @@ Relojes de fábrica: CPU 333, bus 222, GPU 111 MHz. **A 500/222 aún no se ha me
 - **Sonido (00.06):** de 1,4 ms por cuadro en la portada a 3,3 en el tutorial, a 333 MHz: **no cumple** el límite de 1 ms. La 00.07 guarda en memoria los efectos cortos ya descodificados (hasta 10 MiB; `tools/prueba_audio.cpp` comprueba que suenan igual). Falta medirla. Va en el núcleo 1.
 - **Pendiente en la consola:** medir la 00.09 a 500/222 (ya instalada en la PCH-1010 con su `texturas.bin`; el de la PCH-2000 es de una versión anterior y le faltan las letras), jugar una partida completa y escuchar el sonido.
 
+## Prueba de la 00.12 y la 00.13 en la consola (27-12-2026, PCH-1010) ✅
+- **L y R:** la lectura normal de botones no recibía los L y R que manda el agente desde el PC (los demás sí); la lectura ampliada sí. La 00.13 lee las dos. No está comprobado si los L y R físicos fallaban en la 00.12: los otros ports usan la lectura normal, así que lo probable es que solo fallara la herramienta.
+- **Recortes de MODS, mismo combate parado:** 36,9 FPS con todo original y 51,3 con partículas en «Menos» y estelas, resplandor y bordes oscuros quitados. `[GPU-bound]` a 111 MHz en los dos casos.
+- **Letra pequeña:** en combate, el panel de ayuda y los letreros de abajo a la derecha se leen con esfuerzo en la captura; falta juzgarlo en la pantalla.
+- **Sin comprobar:** 500/222, partida completa, cómo suena, «Antigua» y B en la consola, y la palanca derecha con el táctil apagado.
+
 ## Mapa y sonido (00.09, 25-12-2026) ✅ medido en la consola (PCH-1010)
 Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una partida por versión. 0 excepciones. A 500/222 sigue sin medirse. Nadie ha escuchado el sonido.
 | Zona | 00.08 | 00.09 |
@@ -72,7 +78,7 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 
 | Qué pide | Estado |
 |---|---|
-| Controles y dibujos con los botones de la Vita, sin L2/R2/L3/R3 | 🖥️ controles en la 00.11 y dibujos en la 00.12 |
+| Controles y dibujos con los botones de la Vita, sin L2/R2/L3/R3 | ✅ vistos en la consola con la 00.13 (reparto «Por defecto»); «Antigua» y B, 🖥️ |
 | MODS: 15 fuentes, las 4 del sistema y la original | 🖥️ hecho en la 00.10; las 4 del sistema solo se podrán ver en la Vita |
 | MODS: recortes de efectos con «Original» | 🖥️ hechos; falta medir en la Vita cuánto ayudan |
 | Logros con imagen, lista y aviso | 🖥️ ya los trae el juego: sus 36 misiones son los logros de Steam. Se guardan en la partida y se ven con su dibujo en Archivo › Misiones. El aviso al completar una sale del propio juego; sin ver todavía en el port |
@@ -106,7 +112,7 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 - `opciones.txt` en la carpeta de datos: `medir` (tiempo de cada etapa) y `banco` (coste de cada operación). Borrarlo al acabar.
 
 ## Botones
-- Todas las acciones se hacen con lo que tiene la Vita (00.11, 27-12-2026, 🖥️ sin probar en la consola). La tabla para el jugador está en el `README.md`.
+- Todas las acciones se hacen con lo que tiene la Vita (00.11, 27-12-2026; «Por defecto» ✅ probado en la consola con la 00.13, los otros dos repartos 🖥️). La tabla para el jugador está en el `README.md`.
 - Reparto por defecto y B: L y R mueven; información, tocando la pantalla o con la palanca derecha arriba. El reparto B existe en el juego, pero su menú no lo ofrece.
 - Reparto «Antigua»: coger ficha pasa del gatillo derecho a △ (mantener), y girarse queda en cruceta o palanca arriba; información, tocando o con L + R.
 - Las ayudas muestran el control que toca, también al apagar el táctil en MODS. Pulsar la palanca derecha se ignora en los dos primeros: en el original es una función de pruebas que mata a los enemigos.
@@ -145,7 +151,8 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 25-12-2026 | 00.09 (`0F09383987B9…52180C`) | montón 76 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 0,09-0,19 ms: cumple | 44-72 / 3-4 / 6-8 / 13-25 % | 44 portada, 41 mapa, 34-42 combate | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): portada, campamento, mapa, combate y Daisuke, sin errores; no llega a 60 |
 | 25-12-2026 | 00.10 (`BE75BD7458A0…258071`) | sin medir | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ menú MODS y recortes en la portada de Vita3K, sin errores |
 | 27-12-2026 | 00.11 (`2156ED09C754…A8ED4E`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ controles adaptados: los tres repartos en PC y «Antigua» en un combate de Vita3K, sin errores; 2 partidas automáticas en PC idénticas a la 00.10 |
-| 27-12-2026 | 00.12 (`F22D297782F5…D467F1`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | 0,04 ms en Vita3K (no vale para la consola) | sin medir en la consola | no aplica | 🖥️ dibujos de botones de la Vita: Opciones › Mando y combate en Vita3K sin errores; tutorial, tienda y mapa en PC; 4 partidas automáticas con sonido idéntico a la 00.11 y diferencias solo donde hay botones |
+| 27-12-2026 | 00.12 (`F22D297782F5…D467F1`) | montón 74 MiB (el total no se ha medido) | 91,5 MiB de vitaGL (el total no se ha medido) | 0,06-0,20 ms de media (máx. 0,98): cumple | 37-72 / 3-4 / 5-7 / 13-32 % en juego | 44 portada, 40 campamento, 40-41 mapa, 39-42 tienda, 34-42 combate `[GPU-bound]` | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): Opciones › Mando, MODS con las 4 letras de la consola, mapa, combate, Daisuke e Iwao; 0 excepciones; no llega a 60. L y R no respondían a las pulsaciones enviadas desde el PC (ver 00.13) |
+| 27-12-2026 | 00.13 (`9A6E97DD3EC6…8C2C90`) | como la 00.12 | como la 00.12 | sin medir aparte | sin medir aparte | 35-37 combate; 51 con los recortes de MODS | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010), con pulsaciones enviadas desde el PC: L y R mueven, tocar da información, girarse, atacar, SELECT abre el mapa. Falta una persona con la consola en la mano |
 
 ## Cambios respecto al original
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».

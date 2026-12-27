@@ -2,8 +2,8 @@
 Uso: python tools/haz_publico.py"""
 import os, re, sys, zipfile
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-LLEVA = ('src', 'tools', 'sce_sys', 'recursos'); SUELTOS = ('CMakeLists.txt', 'README.md', '.gitignore', 'docs/HERRAMIENTAS.md', 'docs/ROADMAP.md', 'docs/VIABILIDAD.md')
-TIPOS = {'.cpp', '.h', '.c', '.cs', '.py', '.sh', '.ps1', '.png', '.xml', '.txt', '.md', '.ttf', ''}
+LLEVA = ('src', 'tools', 'sce_sys', 'recursos'); SUELTOS = ('CONVERTIR.bat', 'CMakeLists.txt', 'README.md', '.gitignore', 'docs/HERRAMIENTAS.md', 'docs/ROADMAP.md', 'docs/VIABILIDAD.md')
+TIPOS = {'.cpp', '.h', '.c', '.cs', '.py', '.sh', '.ps1', '.bat', '.png', '.xml', '.txt', '.md', '.ttf', ''}
 PRIVADO = re.compile(rb'Users[\\/]+(?!<)[A-Za-z]|/home/[a-z]|192\.168\.|[\w.]+@(?!users\.noreply)[\w]+\.(com|es|net)')
 l = [f for f in SUELTOS]
 for c in LLEVA:

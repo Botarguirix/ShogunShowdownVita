@@ -31,6 +31,7 @@ Si algo está en otro sitio, se dice con variables:
 
 ## 2. Generar el VPK y los datos (lo normal)
 ```powershell
+.\CONVERTIR.bat   # doble clic, o arrastra encima la carpeta del juego. Hace lo mismo que la orden de abajo
 pwsh tools/convierte.ps1 -Juego "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown"
 ```
 1. Comprueba la versión del juego y que no falte nada.
@@ -143,7 +144,7 @@ Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 |---|---|
 | `botones.txt` | Pulsaciones de `tools/pulsa.py`; el juego se maneja solo |
 | `fotos.txt` | Números de cuadro; deja `foto_<n>.bmp` |
-| `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación |
+| `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación. `mando`: anota cada botón que llega, por las dos lecturas de la consola |
 | `ver.txt` | Enseña todas las láminas a la vez |
 
 En `botones.txt`, `vitaL`, `vitaR`, `toqueIzq` y `toqueDer` son los controles propios de la Vita; el reparto de cada uno está en `Gamepad.Lee` (`src/cs/Entrada.cs`) y sus dibujos en `S_InputGlyphs` (`src/cs/Juego.cs`) y `src/unity/botones.cpp`. Ese archivo redibuja tres láminas al leerlas: `GamepadGlyphs` (botones), `GamepadShape` (la Vita de Opciones › Mando) y `ControlsButton` (icono). `HOJA=GamepadGlyphs` en PC guarda la lámina ya cambiada en `build/tmp`.

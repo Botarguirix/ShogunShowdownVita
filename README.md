@@ -5,7 +5,7 @@
 ## Español
 Motor propio para PS Vita (no es un emulador) que ejecuta **tu copia legal** de *Shogun Showdown*. La lógica se traduce en tu PC a partir de tus archivos.
 
-**Versión 0.0.12-alpha** · Title ID `SHGN00001` · Estado: la 0.0.9 se jugó en la consola a 34-44 FPS con los relojes de fábrica (menos en la tienda y el mapa), sin llegar a los 60 previstos. Lo añadido después (menú MODS, controles y botones de la Vita) solo se ha visto en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
+**Versión 0.0.13-alpha** · Title ID `SHGN00001` · Estado: va a 34-44 FPS en la consola con los relojes de fábrica, sin llegar a los 60 previstos. El menú MODS, los dibujos de los botones y los controles «Por defecto» se han visto en la Vita con pulsaciones enviadas desde el PC; los otros dos repartos, solo en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
 
 ### 🤖 Proyecto 100 % "vibecoded"
 Todo el código, las herramientas, las pruebas y la documentación los ha escrito una IA. El usuario dirige, prueba en la consola y da su opinión. Puede haber errores que nadie ha revisado a mano.
@@ -38,7 +38,7 @@ Get-FileHash "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown\Shog
 - El port no cambia los relojes. Subirlos (el objetivo es 500/222 MHz) es decisión tuya: más calor y desgaste.
 
 ### Instalación
-1. `pwsh tools/convierte.ps1 -Juego "C:\...\Shogun Showdown"` (tarda unos minutos y no cambia nada en la carpeta del juego).
+1. Descarga el zip de [Releases](https://github.com/Botarguirix/ShogunShowdownVita/releases), descomprímelo y haz doble clic en `CONVERTIR.bat`. Si el juego no está en la carpeta normal de Steam, arrastra la carpeta `Shogun Showdown` encima. Tarda unos minutos y no cambia nada en la carpeta del juego. Por órdenes: `pwsh tools/convierte.ps1 -Juego "C:\...\Shogun Showdown"`.
 2. Instala `build\entrega\shogun.vpk` con VitaShell.
 3. Copia la carpeta `shogunshowdown` de `build\entrega\ux0_data` dentro de `ux0:data/`.
 
@@ -85,12 +85,12 @@ Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAM
 ## English
 A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. Game logic is translated on your PC from your files.
 
-**Version 0.0.12-alpha.** Version 0.0.9 ran on hardware at 34-44 FPS with stock clocks (lower in shops and the map); the 60 FPS target is not reached yet and a full run has not been tested on the console. Everything added since (MODS menu, Vita controls and button art) has only been seen on PC and in the Vita3K emulator.
+**Version 0.0.13-alpha.** Runs on hardware at 34-44 FPS with stock clocks; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
 
 - **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** (Anthropic) with Claude Code. The user directs and tests.
 - **Legal:** this project does not support piracy. Nothing from the game is included. There is no VPK to download: the one you build contains translated game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.
 - **Required version:** Steam App ID 2084000, version 1.0.2.1, build 20620547 (hash above).
-- **Build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), run `pwsh tools/convierte.ps1 -Juego "<game folder>"`, install `build\entrega\shogun.vpk` and copy `shogunshowdown` from `build\entrega\ux0_data` into `ux0:data/`. `ur0:data/libshacccg.suprx` is required.
+- **Build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), double-click `CONVERTIR.bat` (or drop the game folder onto it), install `build\entrega\shogun.vpk` and copy `shogunshowdown` from `build\entrega\ux0_data` into `ux0:data/`. `ur0:data/libshacccg.suprx` is required.
 - **MODS menu:** hold SELECT and press START. Fonts (original, 4 system fonts, 15 bundled under SIL OFL 1.1, or your own `.ttf` in `ux0:data/shogunshowdown/fuentes/`), optional visual cuts, touch and FPS counter. Everything defaults to "Original" and no option changes gameplay.
 - **Controls:** L / R move, D-pad or left stick selects, SELECT opens the map, touch the screen for info (right stick up if touch is off in MODS). In the "Legacy" layout, hold △ to grab a tile and press L + R for info if touch is off.
 - **Clocks:** the port never changes them; raising them is your choice and means more heat and wear.

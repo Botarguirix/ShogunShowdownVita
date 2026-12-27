@@ -64,6 +64,7 @@ static const char *idiomaConsola() {
     }
 }
 // Botones de la Vita en el orden que espera el juego (X = buttonSouth, circulo = buttonEast...).
+static bool verMando = false;   // opciones.txt: mando
 static void leeMando() {
     static const unsigned bot[16] = {SCE_CTRL_CROSS, SCE_CTRL_CIRCLE, SCE_CTRL_SQUARE, SCE_CTRL_TRIANGLE, SCE_CTRL_UP, SCE_CTRL_DOWN, SCE_CTRL_LEFT, SCE_CTRL_RIGHT,
         0, 0, 0, 0, SCE_CTRL_START, SCE_CTRL_SELECT, 0, 0};
@@ -77,7 +78,13 @@ static void leeMando() {
         float k = l > 0.125f ? std::min(1.f, (l - 0.125f) / 0.8f) / l : 0; x *= k; y *= k;
         float *d = m + 16 + p * 4; d[0] = std::max(0.f, y); d[1] = std::max(0.f, -y); d[2] = std::max(0.f, -x); d[3] = std::max(0.f, x);
     }
-    m[24] = c.buttons & SCE_CTRL_LTRIGGER ? 1 : 0; m[25] = c.buttons & SCE_CTRL_RTRIGGER ? 1 : 0;
+    // L y R: la lectura normal los da como gatillos; la ampliada, como L1/R1 (asi los mandan tambien las herramientas de prueba).
+    SceCtrlData e; memset(&e, 0, sizeof e); sceCtrlPeekBufferPositiveExt2(0, &e, 1);
+    m[24] = c.buttons & SCE_CTRL_LTRIGGER || e.buttons & (SCE_CTRL_LTRIGGER | SCE_CTRL_L1) ? 1 : 0;
+    m[25] = c.buttons & SCE_CTRL_RTRIGGER || e.buttons & (SCE_CTRL_RTRIGGER | SCE_CTRL_R1) ? 1 : 0;
+    static unsigned antes = 0, antesE = 0;
+    if (verMando && (c.buttons != antes || e.buttons != antesE)) anota("mando: normal %08x, ampliada %08x", c.buttons, e.buttons);
+    antes = c.buttons; antesE = e.buttons;
     SceTouchData t; memset(&t, 0, sizeof t);
     if (sceTouchPeek(SCE_TOUCH_PORT_FRONT, &t, 1) > 0) for (unsigned i = 0; i < t.reportNum && i < 8; i++) m[t.report[i].x < 960 ? 26 : 27] = 1;
     motorMando(m);
@@ -127,7 +134,7 @@ int main() {
     sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
     // Pruebas: opciones.txt con palabras sueltas (medir, corta).
     auto opcion = [](const char *k) { char b[256] = ""; if (FILE *f = fopen((std::string(kBase) + "/opciones.txt").c_str(), "r")) { b[fread(b, 1, sizeof b - 1, f)] = 0; fclose(f); } return strstr(b, k) != nullptr; };
-    pintaMide = opcion("medir"); if (opcion("corta")) vglUseLowPrecision(GL_TRUE);
+    verMando = opcion("mando"); pintaMide = opcion("medir"); if (opcion("corta")) vglUseLowPrecision(GL_TRUE);
     vglInitExtended(0, kAncho, kAlto, 16 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
     anota("grafica lista: VRAM %.1f MiB, libre %.1f", mib(vglMemTotal(VGL_MEM_VRAM)), mib(vglMemFree(VGL_MEM_VRAM)));
 
