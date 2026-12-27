@@ -14,7 +14,7 @@
 
 void anota(const char *f, ...);
 static Mundo *W;
-static std::map<const Textura *, GLuint> gl;
+static std::map<const Textura *, std::pair<GLuint, int>> gl;  // y la version que se subio
 static std::vector<uint8_t> px;
 static EstadoPinta est;
 // Medida por etapas: con opciones.txt "medir" se espera a la grafica tras cada etapa (mas lento, solo para pruebas).
@@ -176,14 +176,14 @@ static void compruebaPares() {  // primer pixel de cada fila en blanco, lo demas
     glBindFramebuffer(GL_FRAMEBUFFER, 0); glDeleteTextures(1, &t); glDeleteFramebuffers(1, &h.fbo); glDeleteTextures(1, &h.tex);
 }
 static GLuint sube(const Textura *t) {
-    auto it = gl.find(t); if (it != gl.end()) return it->second;
+    auto it = gl.find(t); if (it != gl.end()) { if (it->second.second == t->version) return it->second.first; if (it->second.first) glDeleteTextures(1, &it->second.first); }
     GLuint id = 0;
     const int bits = t->propios.empty() ? W->compacta(*t, px) : 0;
     if ((bits == 4 && t->ancho % 16 == 0) || (bits == 8 && t->ancho % 8 == 0)) {  // con paleta: de 4 a 8 veces menos memoria (vitaGL no rellena las filas de otros anchos)
-        id = paleta(bits, t->ancho, t->alto, px, t->filtro == 0 ? GL_NEAREST : GL_LINEAR);
+        id = paleta(bits, t->ancho * t->mult, t->alto * t->mult, px, t->filtro == 0 ? GL_NEAREST : GL_LINEAR);
         if (GLenum e = glGetError()) anota("ERROR: textura con paleta %s %dx%d (%x)", t->nombre.c_str(), t->ancho, t->alto, e);
-    } else if (W->pixeles(*t, px)) { int f = t->filtro == 0 ? GL_NEAREST : GL_LINEAR; id = textura(t->ancho, t->alto, px.data(), f, GL_CLAMP_TO_EDGE); if (GLenum e = glGetError()) anota("ERROR: textura %s (%x)", t->nombre.c_str(), e); }
-    return gl[t] = id;
+    } else if (W->pixeles(*t, px)) { int f = t->filtro == 0 ? GL_NEAREST : GL_LINEAR; id = textura(t->ancho * t->mult, t->alto * t->mult, px.data(), f, GL_CLAMP_TO_EDGE); if (GLenum e = glGetError()) anota("ERROR: textura %s (%x)", t->nombre.c_str(), e); }
+    gl[t] = {id, t->version}; return id;
 }
 void pintaSube() { W->recursos([&](Cosa *c) { if (c->clase == 28) sube((Textura *)c); }); px = {}; }
 void pintaInicia(Mundo &w) {

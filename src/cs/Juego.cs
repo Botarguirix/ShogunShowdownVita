@@ -20,12 +20,24 @@ namespace Vita {
             else h.UpdateSelectedNavigateTargetAfterHandStateUpdate();
         }
     }
+    static class Pantalla { internal static bool Tactil => UnityEngine.InputSystem.VitaMando.Lee(28) > 0; }   // ajuste del menu MODS
+    static class S_InputManager {
+        static bool antes = true;
+        // Al cambiar el tactil en MODS, las ayudas pasan a ensenar el otro boton.
+        static void Update(InputManager m) {
+            m.Update();
+            if (Pantalla.Tactil == antes || EventsManager.Instance == null) return;
+            antes = !antes; EventsManager.Instance.UpdateControlsUI.Invoke();
+        }
+    }
     static class S_InputGlyphs {
-        // El dibujo de "tocar la pantalla" ocupa el hueco del de pulsar la palanca derecha (Mundo::pixeles).
-        const string Toque = "<Gamepad>/rightStickPress";
+        // "Tocar la pantalla" y "L+R" ocupan los huecos de pulsar las palancas, que la Vita no tiene (Mundo::pixeles).
+        const string Toque = "<Gamepad>/rightStickPress", LyR = "<Gamepad>/leftStickPress";
         static Sprite GlyphForBindingPath(InputGlyphs g, string ruta, InputGlyphs.GlyphSize t) {
             bool clasico = Globals.Options.gamepadScheme == Options.ControlScheme.GamepadLegacy;
-            if (ruta == (clasico ? "<Gamepad>/rightTrigger" : "<Gamepad>/rightShoulder") || ruta == Toque) return g.Glyphs[Toque].small;
+            if (ruta == (clasico ? Toque : "<Gamepad>/rightShoulder")) return g.Glyphs[Pantalla.Tactil ? Toque : clasico ? LyR : "<Gamepad>/rightStick/up"].small;
+            if (clasico && ruta == "<Gamepad>/buttonNorth") return g.Glyphs["<Gamepad>/leftStick/up"].small;   // girarse
+            if (clasico && ruta == "<Gamepad>/rightTrigger") ruta = "<Gamepad>/buttonNorth";              // coger ficha
             return g.GlyphForBindingPath(ruta, t);
         }
     }

@@ -6,6 +6,7 @@
 
 #include "audio/audio.h"
 #include "rt/motor_int.h"
+#include "mods/mods.h"
 #include "unity/polvo.h"
 
 extern Clase *const clases_guion[];
@@ -324,9 +325,9 @@ bool motorBotones(const std::string &ruta) {
     fclose(f);
     return true;
 }
-float n_UnityEngine_InputSystem_VitaMando_Lee(int32_t i) {
-    if (i < 0 || i >= 28) return 0;
-    if (i == botPulsa && cuadro < botHasta - 5) return 1;
+static float entrega[28];  // lo que ve el juego, una vez pasado el menu MODS
+float n_UnityEngine_InputSystem_VitaMando_Lee(int32_t i) { return i == 28 ? mods.toque : i < 0 || i > 28 ? 0 : entrega[i]; }  // 28: si el tactil esta puesto
+static float crudo(int i) {
     for (auto &p : pulsaciones) if (p.control == i && cuadro >= p.desde && cuadro < p.desde + p.dura) return 1;
     return mando[i];
 }
@@ -340,8 +341,11 @@ static void raicesMotor() {
 
 void motorCuadro(float dt) {
     cuadro++;
+    float c[28]; for (int i = 0; i < 28; i++) c[i] = crudo(i);
+    if (modsCuadro(c, entrega)) return;  // menu MODS abierto: la partida espera
     pasoReal = dt; paso = dt * escala; ahora += paso; ahoraReal += dt;
     juegaBot();
+    if (botPulsa >= 0 && botPulsa < 28 && cuadro < botHasta - 5) entrega[botPulsa] = 1;  // el jugador de pruebas no pasa por el retraso de SELECT
     protege("entrada", [] { x_entrada(); });
     auto &g = W->guiones;
     for (Guion *n : W->nuevos) g.insert(std::upper_bound(g.begin(), g.end(), n, [](const Guion *a, const Guion *b) { return a->turno < b->turno; }), n);

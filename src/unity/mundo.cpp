@@ -64,10 +64,12 @@ static void botonesVita(std::vector<uint8_t> &p) {
         for (int j = 0; j < al; j++) for (int i = 0; i < an; i++) { uint8_t *d = &p[((Y + al - 1 - j) * 256 + X + i) * 4]; d[0] = 232; d[1] = 236; d[2] = 232; d[3] = f[j][i] == '#' ? 255 : 0; } };
     static const char *const nada[16] = {"                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                "};
     static const char *const toque[8] = {" ############## ", "##            ##", "##     ##     ##", "##    ####    ##", "##    ####    ##", "##     ##     ##", "##            ##", " ############## "};
+    static const char *const lyr[8] = {"                ", " #         ###  ", " #      #  #  # ", " #     ### ###  ", " #      #  # #  ", " ###       #  # ", "                ", "                "};
     static const char *const sel[8] = {"          ", "### ### # ", "#   #   # ", "### ##  # ", "  # #   # ", "### ### ##", "          ", "          "};
-    pinta(240, 112, 16, 16, nada); pinta(240, 116, 16, 8, toque); pinta(163, 168, 10, 8, sel);
+    pinta(240, 112, 16, 16, nada); pinta(240, 116, 16, 8, toque); pinta(224, 112, 16, 16, nada); pinta(224, 116, 16, 8, lyr); pinta(163, 168, 10, 8, sel);
 }
 
+int (*retocaTextura)(const Textura &, int, std::vector<uint8_t> &) = nullptr;
 int Mundo::compacta(const Textura &t, std::vector<uint8_t> &sal) {
     struct Pieza { uint32_t ini; int an, al, bits; uint32_t n; };
     static std::vector<uint8_t> f; static std::map<std::pair<uint32_t, int64_t>, Pieza> tabla; static bool leido = false;
@@ -88,7 +90,7 @@ int Mundo::compacta(const Textura &t, std::vector<uint8_t> &sal) {
         for (size_t j = 0; si && j < k; j++) si = q.bits == 32 ? i[j * 4 + 3] == 255 : q.bits == 8 ? sal[i[j] * 4 + 3] == 255 : (j & 1) || (sal[(i[j / 2] & 15) * 4 + 3] == 255 && sal[(i[j / 2] >> 4) * 4 + 3] == 255);
         t.opaca = si;
     }
-    return q.bits;
+    return retocaTextura ? retocaTextura(t, q.bits, sal) : q.bits;
 }
 
 bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
@@ -96,7 +98,7 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
     std::vector<uint8_t> z;
     if (int bits = compacta(t, z)) {
         if (bits == 32) sal = std::move(z);
-        else { const size_t n = (size_t)t.ancho * t.alto; const uint8_t *i = &z[4u << bits]; sal.resize(n * 4); for (size_t k = 0; k < n; k++) { int c = bits == 8 ? i[k] : i[k / 2] >> (k & 1 ? 4 : 0) & 15; memcpy(&sal[k * 4], &z[c * 4], 4); } }
+        else { const size_t n = (size_t)t.ancho * t.alto * t.mult * t.mult; const uint8_t *i = &z[4u << bits]; sal.resize(n * 4); for (size_t k = 0; k < n; k++) { int c = bits == 8 ? i[k] : i[k / 2] >> (k & 1 ? 4 : 0) & 15; memcpy(&sal[k * 4], &z[c * 4], 4); } }
         if (t.nombre == "GamepadGlyphs" && t.ancho == 256 && t.alto == 256) botonesVita(sal);
         return true;
     }
@@ -107,7 +109,7 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
     const uint8_t *s;
     if (t.dentro) s = t.dueno->datos.data() + t.desp;
     else { if (!leeTrozo(carpeta_ + "/" + t.archivo, t.desp, n * bpp, b)) { avisos.push_back("faltan pixeles: " + t.nombre); return false; } s = b.data(); }
-    if (t.formato == 4 && !t.dentro && t.nombre != "GamepadGlyphs") { sal = std::move(b); return true; }
+    if (t.formato == 4 && !t.dentro && t.nombre != "GamepadGlyphs") { sal = std::move(b); if (retocaTextura) retocaTextura(t, 32, sal); return true; }
     sal.resize(n * 4);
     for (size_t i = 0; i < n; i++, s += bpp) {
         uint8_t *d = &sal[i * 4];
@@ -117,6 +119,7 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
         else { d[0] = d[1] = d[2] = 255; d[3] = s[0]; }
     }
     if (t.nombre == "GamepadGlyphs" && t.ancho == 256 && t.alto == 256) botonesVita(sal);
+    if (retocaTextura) retocaTextura(t, 32, sal);
     return true;
 }
 

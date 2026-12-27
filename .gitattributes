@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.ps1 text eol=lf
 *.png binary
+*.ttf binary
+recursos/fuentes/licencias/*.txt -text

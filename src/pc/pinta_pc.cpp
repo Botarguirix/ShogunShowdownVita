@@ -36,8 +36,8 @@ static void triangulo(Lienzo2 &img, const Textura &t, const std::vector<uint8_t>
             for (int i = 0; i < 3; i++) k[i] = z.baja->p[((size_t)ty * kJuegoA + tx) * 3 + i];
             k[3] = 1;
         } else {
-            int tx = std::clamp((int)std::floor(u * t.ancho), 0, t.ancho - 1), ty = std::clamp((int)std::floor(v * t.alto), 0, t.alto - 1);
-            for (int i = 0; i < 4; i++) k[i] = p[((size_t)ty * t.ancho + tx) * 4 + i] / 255.f;
+            const int W = t.ancho * t.mult, H = t.alto * t.mult; int tx = std::clamp((int)std::floor(u * W), 0, W - 1), ty = std::clamp((int)std::floor(v * H), 0, H - 1);
+            for (int i = 0; i < 4; i++) k[i] = p[((size_t)ty * W + tx) * 4 + i] / 255.f;
         }
         if (z.cambio) for (auto &r : pr) {
             auto o = z.cambio->col.find(r[0]), n = z.cambio->col.find(r[1]); if (o == z.cambio->col.end() || n == z.cambio->col.end()) break;
@@ -58,7 +58,7 @@ static void pinta(Mundo &w, const Pintura &p, const Lamina &l, Lienzo2 &img, con
     for (const Tanda &t : l.t) {
         static const std::vector<uint8_t> nada;
         const std::vector<uint8_t> *q = &nada, *m = nullptr;
-        if (!t.tex->pantalla) { auto &x = px[t.tex]; if (x.empty() && !w.pixeles(*t.tex, x)) continue; q = &x; }
+        if (!t.tex->pantalla) { auto &x = px[t.tex]; static std::map<const Textura *, int> ver; if (int &v = ver[t.tex]; v != t.tex->version) { v = t.tex->version; x.clear(); } if (x.empty() && !w.pixeles(*t.tex, x)) continue; q = &x; }
         if (t.forma >= 0) { auto &x = px[p.formas[t.forma].tex]; if (x.empty()) w.pixeles(*p.formas[t.forma].tex, x); m = &x; }
         Pinta1 z{luces, baja, t.cambio, t.forma >= 0 ? &p.formas[t.forma] : nullptr, m, t.suma};
         for (int i = 0; i < t.n; i += 3) triangulo(img, *t.tex, *q, &l.p[t.ini + i], z);

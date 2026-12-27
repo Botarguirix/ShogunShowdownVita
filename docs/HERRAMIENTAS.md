@@ -82,6 +82,8 @@ Juega 300 cuadros y deja `work/foto.bmp` (el último) y `work/foto_100.bmp`, `wo
 | `SONIDO=salida.wav` | Guarda el sonido |
 | `CABECERAS=` | Carpeta de `cabeceras.bin` (si no, `work/datos`) |
 | `AZAR=1798200000` | Fija el azar: dos partidas salen idénticas |
+| `MODS=carpeta` | Usa el `mods.ini` y `fuentes/` de esa carpeta; sin esto, todo original |
+| `POLVOS=1` | Lista los grupos de partículas y estelas |
 | `PILA=1` | Dice dónde nace cada error; añadir `2>&1 \| py -3 tools/pila.py` para ver nombres |
 | `TANDAS=1` | Lista lo que se pinta y cuánto ocupa |
 | `TIEMPOS=1` | Avisa de los cuadros que tardan más de 2 ms |
@@ -144,6 +146,10 @@ Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 | `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación |
 | `ver.txt` | Enseña todas las láminas a la vez |
 
+En `botones.txt`, `vitaL`, `vitaR`, `toqueIzq` y `toqueDer` son los controles propios de la Vita; el reparto de cada uno está en `Gamepad.Lee` (`src/cs/Entrada.cs`) y sus dibujos en `S_InputGlyphs` (`src/cs/Juego.cs`) y `botonesVita` (`src/unity/mundo.cpp`).
+
+Los ajustes del menú MODS se guardan en `mods.ini` (no hay que borrarlo; sin él, todo original): `font`, `fontname` (manda el nombre si cambia el número), `particles` 0 original, 1 menos, 2 ninguna; `trails`, `glow`, `vignette`, `airlight`, `touch` y `fps`, 0 o 1. Las fuentes propias van en `fuentes/*.ttf`.
+
 `registro.txt` se rehace en cada arranque. Cada pocos segundos dice:
 - `fps`, tiempo del procesador (`CPU`), de la lógica y refrescos perdidos;
 - `partes`: preparar, componer, pintar y entregar; y los relojes;
@@ -151,6 +157,17 @@ Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 - `recursos`: uso de cada núcleo, memoria y sonido por cuadro.
 
 Al enviar archivos con vita-agent: si se manda otra vez el mismo archivo al mismo sitio tras borrarlo en la consola, puede responder `verified:true` sin copiarlo. Usar un `--transfer-state` nuevo.
+
+### Menú MODS por dentro
+- `src/mods/mods.cpp`: menú, ajustes y letras. `ttf.cpp` lee `.ttf`; `src/vita/letras_vita.cpp`, las fuentes de la consola.
+- Cada letra se redibuja **dentro de su hueco** de la lámina original al leerla, así que medidas y textos no se mueven. Las láminas pequeñas pasan al doble de detalle; las dos asiáticas no.
+- Los recortes solo quitan dibujo. Para demostrarlo, jugar lo mismo con y sin ellos: el sonido debe salir idéntico y las fotos no.
+```bash
+bash tools/juega_partidas.sh build/pc/shogun_pc.exe original
+MODS=work/mods/rec bash tools/juega_partidas.sh build/pc/shogun_pc.exe recortes
+py -3 tools/compara_partidas.py original recortes
+```
+- En Vita3K las cuatro fuentes de la consola pueden salir con `(?)`: faltan sus archivos en el emulador.
 
 ## 7. Herramientas de estudio
 Solo leen la copia de Steam.

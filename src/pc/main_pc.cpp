@@ -8,6 +8,7 @@
 
 #include "audio/audio.h"
 #include "pc/pinta_pc.h"
+#include "mods/mods.h"
 #include "rt/motor.h"
 
 void anota(const char *f, ...) { va_list v; va_start(v, f); vprintf(f, v); va_end(v); putchar('\n'); fflush(stdout); }
@@ -33,6 +34,7 @@ static bool captura(Mundo &w, const char *ruta, bool cuenta) {
         if (c->clase == 28 && ((Textura *)c)->nombre == q) { Textura *t = (Textura *)c; std::vector<uint8_t> b; w.pixeles(*t, b); std::string r = "build/tmp/hoja_" + std::to_string(t->ancho) + "_" + std::to_string(t->alto) + ".raw"; if (FILE *f = fopen(r.c_str(), "wb")) { fwrite(b.data(), 1, b.size(), f); fclose(f); } }
         if (c->clase == 213) { Imagen *i = (Imagen *)c; if (i->nombre.rfind(q, 0) == 0) printf("IMAGEN %s en %s %.0f %.0f %.0f %.0f\n", i->nombre.c_str(), i->tex ? i->tex->nombre.c_str() : "-", i->trect[0], i->trect[1], i->trect[2], i->trect[3]); }
     });
+    if (getenv("POLVOS")) for (auto *v : {&w.nodos, &w.moldes}) for (auto &n : *v) for (auto &c : n->comps) if (c->clase == 198 || c->clase == 96) { std::string s = n->nombre; for (Sitio *q = n->sitio->padre; q; q = q->padre) s = q->nodo->nombre + "/" + s; printf("%s %s\n", c->clase == 96 ? "ESTELA" : "POLVO", s.c_str()); }
     if (getenv("MASCARAS")) {
         std::map<std::string, int> r;
         for (auto &n : w.nodos) if (n->visible) for (auto &c : n->comps) if (c->enc && (c->clase == 331 || c->clase == 212 || c->clase == 199 || c->clase == 96)) {
@@ -49,7 +51,7 @@ static bool captura(Mundo &w, const char *ruta, bool cuenta) {
         printf("== %s\n", ruta); for (auto &x : r) printf("%5d %s\n", x.second, x.first.c_str());
     }
     if (const char *q = cuenta ? getenv("MIRA") : nullptr) for (auto &n : w.nodos) if (n->nombre == q) miraRama(n.get(), 0);
-    static Pintura p; juntaLuces(p); juntaEfectos(p); p.compone(w);
+    static Pintura p; juntaLuces(p); juntaEfectos(p); p.compone(w); modsPinta(p);
     if (cuenta) { printf("dibujo: luces %zu tandas %zu puntos, baja %zu/%zu, alta %zu/%zu\n", p.luces.t.size(), p.luces.p.size(), p.baja.t.size(), p.baja.p.size(), p.alta.t.size(), p.alta.p.size());
         for (auto *e : {&p.efBaja, &p.efAlta}) printf("efectos: brillo %.2f umbral %.2f expo %.2f contraste %.1f filtro %.2f %.2f %.2f satura %.1f borde %.2f cromo %.2f grano %.2f\n", e->brillo, e->umbral, e->expo, e->contraste, e->filtro[0], e->filtro[1], e->filtro[2], e->satura, e->vFuerza, e->cromo, e->grano); }
     if (getenv("TANDAS")) for (auto *l : {&p.luces, &p.baja, &p.alta}) { printf("== lamina\n"); for (const Tanda &t : l->t) {  // que se pinta y cuanto ocupa
@@ -80,6 +82,7 @@ int main(int argc, char **argv) {
     if (const char *e = getenv("BOTONES")) if (!motorBotones(e)) { puts("no se pudo leer BOTONES"); return 1; }
     if (getenv("PILA")) { alLanzar = pila; SetUnhandledExceptionFilter((void *)caida); }
     Mundo w(argv[1]);
+    modsInicia(w, getenv("MODS") ? getenv("MODS") : "", "recursos/fuentes");  // MODS=carpeta con mods.ini
     if (!w.cargaEscena(argv[2])) { puts("no se pudo cargar la escena"); return 1; }
     if (!audio::abre(argv[1], getenv("CABECERAS") ? getenv("CABECERAS") : "work/datos")) puts("AVISO sin cabeceras.bin: no habra sonido");
     FILE *wav = getenv("SONIDO") ? fopen(getenv("SONIDO"), "wb") : nullptr;

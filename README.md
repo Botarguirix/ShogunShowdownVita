@@ -50,10 +50,25 @@ La primera vez que se abre tarda más, porque prepara los gráficos. Las partida
 | Elegir | Cruceta o palanca izquierda |
 | Moverse | L / R |
 | Mapa | SELECT |
-| Información | Tocar la pantalla |
+| Información | Tocar la pantalla. Con el táctil apagado en MODS: palanca derecha hacia arriba |
+| Menú MODS | SELECT + START (primero SELECT) |
 | Resto de acciones | Las que indica el juego en pantalla, con los botones de PlayStation |
 
-Se cambia el reparto en Opciones › Controles.
+Se cambia el reparto en Opciones › Controles › Mando. Con el reparto «Antigua»:
+
+| Acción | Botón |
+|---|---|
+| Moverse | Cruceta o palanca izquierda, a los lados |
+| Girarse / esperar | Cruceta o palanca izquierda, arriba / abajo (esperar, también ○) |
+| Elegir ficha | L / R o palanca derecha |
+| Coger ficha | Mantener △; con L / R se cambia de sitio en la cola |
+| Información | Tocar la pantalla. Con el táctil apagado en MODS: L + R a la vez |
+
+### Menú MODS
+La partida se para mientras está abierto. Todo empieza en «Original» y nada cambia las reglas del juego.
+- **Fuente:** la original, cuatro de la propia consola y 15 incluidas. Para añadir otras, copia archivos `.ttf` (2 MB como máximo) en `ux0:data/shogunshowdown/fuentes/` y reinicia el juego. Las letras que le falten a una fuente se quedan como en el original (japonés, chino y coreano siempre).
+- **Recortes de imagen:** partículas, estelas, resplandor, bordes oscuros y rayos de luz.
+- **Táctil** y **Ver FPS.**
 
 ### Compilar
 ```bash
@@ -62,7 +77,7 @@ bash tools/compila.sh vita
 Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md)**.
 
 ### Créditos
-*Shogun Showdown* es de sus autores (Roboatino). Hecho con [VitaSDK](https://vitasdk.org), [vitaGL](https://github.com/Rinnegatamante/vitaGL), vitaShaRK, libvorbis/libogg y zlib.
+*Shogun Showdown* es de sus autores (Roboatino). Hecho con [VitaSDK](https://vitasdk.org), [vitaGL](https://github.com/Rinnegatamante/vitaGL), vitaShaRK, libvorbis/libogg, zlib y stb_truetype (dominio público). Fuentes del menú MODS: SIL Open Font License 1.1; autores y licencias en `recursos/fuentes/licencias/`.
 
 ### Documentación
 [Herramientas](docs/HERRAMIENTAS.md) · [Estado y medidas](docs/ROADMAP.md) · [Viabilidad](docs/VIABILIDAD.md)
@@ -76,4 +91,6 @@ A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *
 - **Legal:** this project does not support piracy. Nothing from the game is included. There is no VPK to download: the one you build contains translated game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.
 - **Required version:** Steam App ID 2084000, version 1.0.2.1, build 20620547 (hash above).
 - **Build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), run `pwsh tools/convierte.ps1 -Juego "<game folder>"`, install `build\entrega\shogun.vpk` and copy `shogunshowdown` from `build\entrega\ux0_data` into `ux0:data/`. `ur0:data/libshacccg.suprx` is required.
+- **MODS menu:** hold SELECT and press START. Fonts (original, 4 system fonts, 15 bundled under SIL OFL 1.1, or your own `.ttf` in `ux0:data/shogunshowdown/fuentes/`), optional visual cuts, touch and FPS counter. Everything defaults to "Original" and no option changes gameplay.
+- **Controls:** L / R move, D-pad or left stick selects, SELECT opens the map, touch the screen for info (right stick up if touch is off in MODS). In the "Legacy" layout, hold △ to grab a tile and press L + R for info if touch is off.
 - **Clocks:** the port never changes them; raising them is your choice and means more heat and wear.

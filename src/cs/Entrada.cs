@@ -91,13 +91,22 @@ namespace UnityEngine.InputSystem {
         }
         internal void Lee() {
             for (int i = 0; i < Nombres.Length; i++) controles[i].valor = VitaMando.Lee(i);
-            // La Vita no tiene L2/R2: L, R y tocar la pantalla (izquierda, derecha) hacen lo que cada esquema necesita.
-            float l = VitaMando.Lee(24), r = VitaMando.Lee(25), ti = VitaMando.Lee(26), td = VitaMando.Lee(27);
-            if (InputSystem.jugadores.Count > 0 && InputSystem.jugadores[0].currentControlScheme == "GamepadLegacy") { Suma(8, l); Suma(9, r); Suma(11, td); Suma(15, ti); }
-            else { Suma(10, l); Suma(11, r); Suma(9, Math.Max(ti, td)); }
+            // La Vita no tiene L2/R2 ni palancas que se pulsen. Informacion: tocar la pantalla y, sin tactil, palanca derecha arriba (o L+R en el clasico).
+            float l = VitaMando.Lee(24), r = VitaMando.Lee(25), toque = Math.Max(VitaMando.Lee(26), VitaMando.Lee(27));
+            if (InputSystem.jugadores.Count > 0 && InputSystem.jugadores[0].currentControlScheme == "GamepadLegacy") {
+                Suma(8, l); Suma(9, r); Suma(15, Math.Max(toque, Math.Min(l, r)));
+                // Coger ficha iba en el gatillo derecho: pasa a triangulo. Girarse sigue en cruceta y palanca arriba.
+                Suma(11, controles[3].valor); controles[3].valor = 0;
+            } else {
+                Suma(10, l); Suma(11, r);
+                palanca = controles[20].valor >= (palanca ? 0.4f : 0.7f);   // se enciende y apaga con un gesto claro, sin rebotes
+                Suma(9, Math.Max(toque, palanca ? 1 : 0));
+                controles[15].valor = 0;   // en estos repartos es una funcion de pruebas del juego
+            }
             leftStick.x.valor = controles[19].valor - controles[18].valor;
             leftStick.y.valor = controles[16].valor - controles[17].valor;
         }
+        bool palanca;
         void Suma(int i, float v) { if (v > controles[i].valor) controles[i].valor = v; }
         public void SetMotorSpeeds(float a, float b) { }   // la Vita no vibra
     }

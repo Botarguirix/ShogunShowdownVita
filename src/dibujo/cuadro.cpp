@@ -1,4 +1,5 @@
 #include "dibujo/cuadro.h"
+#include "mods/mods.h"
 
 #include <algorithm>
 #include <cmath>
@@ -309,7 +310,9 @@ void Pintura::motas(const Vista &v, const Polvo &p, const Pinta &r, const Dibujo
     const bool l = r.mat && r.mat->iluminado && conLuz_;
     const Mat34 &m = p.nodo->mundo; const float ex = std::hypot(m.m[0], m.m[4]);
     (void)g; tri_.clear();
+    if (mods.particulas == 2) return;
     for (const Mota &q : p.m) {
+        if (!modsMota(q, p.m.size())) continue;
         float u = q.edad / q.vida, c[4] = {q.col[0], q.col[1], q.col[2], q.col[3]}, k[4];
         if (p.conColor || p.colorPropio) { (p.colorPropio ? *p.colorPropio : x.colorVida).valor(u, q.az, k); for (int i = 0; i < 4; i++) c[i] *= k[i]; }
         if (c[3] <= 0.002f) continue;
@@ -328,7 +331,7 @@ void Pintura::motas(const Vista &v, const Polvo &p, const Pinta &r, const Dibujo
     pon(*v.l, t, tri_.data(), (int)tri_.size());
 }
 void Pintura::estela(const Vista &v, const Estela &e, const Dibujo &g, const Textura *blanca) {
-    static const int kMain = propiedad("_MainTex"); (void)g;
+    static const int kMain = propiedad("_MainTex"); (void)g; if (!mods.estelas) return;
     const Textura *t = blanca; if (e.mat) { auto i = e.mat->tex.find(kMain); if (i != e.mat->tex.end() && i->second) t = i->second; }
     const bool l = e.mat && e.mat->iluminado && conLuz_;
     std::vector<Estela::P> q = e.v; const float *m = e.nodo->mundo.m;
@@ -370,6 +373,8 @@ void Pintura::lienzo(Mundo &w, const Vista &v, const Lienzo &g) {
         static const std::array<float, 256> k255 = [] { std::array<float, 256> r; for (int i = 0; i < 256; i++) r[i] = i / 255.f; return r; }();
         bool mal = false; for (int32_t i : p->m.ind) if ((size_t)i >= nv) { mal = true; break; }
         if (mal) continue;
+        // Letras al doble de detalle (mods): un cuarto de punto, para no mirar justo en la raya entre dos.
+        const float mu = t && t->mult > 1 ? 0.25f / (t->ancho * t->mult) : 0, mv = mu ? 0.25f / (t->alto * t->mult) : 0;
         vert_.resize(nv); const bool ceros = m[2] == 0 && m[6] == 0; uint32_t cAnt = ~0u; float kc[4] = {k[0], k[1], k[2], k[3]}; const float *q = p->m.pos.data();
         for (size_t i = 0; i < nv; i++, q += 3) {  // cada vertice una sola vez, aunque lo usen varios triangulos
             float x = ((ceros ? m[0] * q[0] + m[1] * q[1] : m[0] * q[0] + m[1] * q[1] + m[2] * q[2]) + m[3] - v.cx) * v.esc, y = ((ceros ? m[4] * q[0] + m[5] * q[1] : m[4] * q[0] + m[5] * q[1] + m[6] * q[2]) + m[7] - v.cy) * v.esc;
@@ -377,7 +382,7 @@ void Pintura::lienzo(Mundo &w, const Vista &v, const Lienzo &g) {
             const uint32_t col = i < p->m.col.size() ? p->m.col[i] : ~0u;
             if (col != cAnt) { cAnt = col; for (int j = 0; j < 4; j++) kc[j] = k255[col >> 8 * j & 255] * k[j]; }
             const bool uv = i * 2 + 1 < p->m.uv.size();
-            vert_[i] = {v.w / 2 + x, v.h / 2 - y + v.ay(), uv ? p->m.uv[i * 2] : 0, uv ? p->m.uv[i * 2 + 1] : 0, 1 - 2.f / kLuzA, 1 - 2.f / kLuzB, {kc[0], kc[1], kc[2], kc[3]}};
+            vert_[i] = {v.w / 2 + x, v.h / 2 - y + v.ay(), uv ? p->m.uv[i * 2] + mu : 0, uv ? p->m.uv[i * 2 + 1] + mv : 0, 1 - 2.f / kLuzA, 1 - 2.f / kLuzB, {kc[0], kc[1], kc[2], kc[3]}};
         }
         if (t && t->pantalla && nv >= 4) {  // la escena ya pintada: si llena la pantalla, lo de detras sobra
             float a = 1e9f, b = -1e9f, c = 1e9f, d = -1e9f; for (auto &q : vert_) { a = std::min(a, q.x); b = std::max(b, q.x); c = std::min(c, q.y); d = std::max(d, q.y); }

@@ -70,14 +70,24 @@ Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una
 ## Qué nos falta según VitaComun4Claude (revisado el 25-12-2026)
 | Qué | Estado |
 |---|---|
-| Menú MODS con las 15 fuentes, las del sistema y la original (obligatorio en ports nuevos) | ⬜ no hay menú MODS |
-| Recortes de efectos que se puedan apagar en MODS (partículas, luces, halos), con «Original» | ⬜ permitidos por la regla del 25-12-2026 si no se llega a 60; nunca controles, daño ni avisos de ataque |
-| Táctil en menús y combate | ⬜ tocar solo enseña información |
+| Menú MODS con las 15 fuentes, las del sistema y la original (obligatorio en ports nuevos) | 🖥️ hecho en la 00.10 (25-12-2026), ver abajo. Las cuatro del sistema solo se podrán ver en la Vita |
+| Recortes de efectos que se puedan apagar en MODS (partículas, luces, halos), con «Original» | 🖥️ partículas, estelas, resplandor, bordes oscuros y rayos de luz. Falta medir en la Vita cuánto ayudan |
+| Táctil en menús y combate | ⬜ tocar solo enseña información (se puede apagar en MODS) |
+| Zip personal para otra Vita en cada versión (guía 25) | ⬜ |
+| Pantalla de carga con imagen elegida por el usuario, barra y versión del juego (guía 26) | ⬜ |
 | Usar los 4 núcleos | ⬜ a medias: el juego en el 0, sonido en el 1 y ayudante en el 2 |
 | Medir a 500/222, y el total de RAM y VRAM | ⬜ |
 | Partida completa y sesión de una hora en la consola | ⬜ |
 | GIF para comprobar el movimiento | ⬜ solo fotos sueltas |
 | Hilo vigilante que anote dónde se queda si se cuelga | ⬜ |
+
+## Menú MODS (00.10, 25-12-2026) 🖥️ sin probar en la consola
+- Se abre con SELECT + START. No se usa L+R+SELECT, como en otros ports, porque aquí L y R mueven al personaje y gastan turno. El toque corto de SELECT (mapa) llega ahora al soltarlo; mantenido, a los 0,2 s.
+- 20 opciones de fuente: original, 4 de la consola y 15 incluidas. Las 15 vistas en PC con acentos, ñ, ¿ y ¡; dos de ellas también en Vita3K. Ruso, japonés, chino y coreano probados con una.
+- **Con todo en «Original», nada cambia:** 2 partidas automáticas de 45 s en PC, 36 fotos y el sonido idénticos a la versión anterior.
+- **Con todos los recortes puestos, la partida es la misma:** en esas 2 partidas, sonido y cuentas idénticos; solo cambia la imagen.
+- En combate, abrir y cerrar el mapa con SELECT da lo mismo que antes.
+- Las partículas y estelas recortadas se siguen calculando (si no, cambiaría la partida); lo que se ahorra es dibujarlas.
 
 ## Cómo se pinta en la Vita
 - Cada cambio de lámina cuesta unos 0,7 ms a 111 MHz aunque sea diminuta: por eso hay pocas.
@@ -86,7 +96,12 @@ Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una
 - `opciones.txt` en la carpeta de datos: `medir` (tiempo de cada etapa) y `banco` (coste de cada operación). Borrarlo al acabar.
 
 ## Botones
-- L y R: moverse (los gatillos del mando). Tocar la pantalla: información. SELECT: mapa. Con el reparto clásico, tocar a la derecha o a la izquierda hace de gatillo derecho o palanca pulsada.
+- Todas las acciones se hacen con lo que tiene la Vita (00.11, 27-12-2026, 🖥️ sin probar en la consola). La tabla para el jugador está en el `README.md`.
+- Reparto por defecto y B: L y R mueven; información, tocando la pantalla o con la palanca derecha arriba. El reparto B existe en el juego, pero su menú no lo ofrece.
+- Reparto «Antigua»: coger ficha pasa del gatillo derecho a △ (mantener), y girarse queda en cruceta o palanca arriba; información, tocando o con L + R.
+- Las ayudas muestran el control que toca, también al apagar el táctil en MODS. Pulsar la palanca derecha se ignora en los dos primeros: en el original es una función de pruebas que mata a los enemigos.
+- SELECT: mapa. SELECT + START: menú MODS.
+- Siguen en el menú, sin efecto en la Vita: Vibración, Teclado y Mouse.
 - La primera vez se eligen solos el mando y los dibujos de PlayStation.
 
 ## Público
@@ -117,6 +132,8 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 24-12-2026 | 00.07 (`2C83418676BB…D62739`) | montón 51 MiB en Vita3K | sin medir en la consola | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ de la portada a los combates, sin errores; el Shogun y el final, con la misma versión antes del último cambio de sonido |
 | 25-12-2026 | 00.08 (`C1009301D094…DEB47C9`) | montón 65 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 1,3-3,2 ms: no cumple | 50-84 / 10-18 / 2-3 / 14-26 % | 44 portada, 34-42 combate, 24-29 mapa | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): campamento, combate, Daisuke, tienda y cuevas; no llega a 60. 🖥️ portada, Teclado, tutorial, combates y un jefe en Vita3K, sin errores. Arregla «Restablecer» en Teclado y Mouse, el cambio de tecla con el mando, la velocidad de unas partículas del tutorial y un error del original con la mano vacía |
 | 25-12-2026 | 00.09 (`0F09383987B9…52180C`) | montón 76 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 0,09-0,19 ms: cumple | 44-72 / 3-4 / 6-8 / 13-25 % | 44 portada, 41 mapa, 34-42 combate | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): portada, campamento, mapa, combate y Daisuke, sin errores; no llega a 60 |
+| 25-12-2026 | 00.10 (`BE75BD7458A0…258071`) | sin medir | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ menú MODS y recortes en la portada de Vita3K, sin errores |
+| 27-12-2026 | 00.11 (`2156ED09C754…A8ED4E`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ controles adaptados: los tres repartos en PC y «Antigua» en un combate de Vita3K, sin errores; 2 partidas automáticas en PC idénticas a la 00.10 |
 
-## Recortes hechos (desactivables)
-Ninguno.
+## Cambios respecto al original
+De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».

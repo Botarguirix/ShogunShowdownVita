@@ -1,5 +1,6 @@
 // Pasa al pintor las luces y las zonas de efectos que hay en la escena.
 #include "dibujo/cuadro.h"
+#include "mods/mods.h"
 
 #include "rt/motor_int.h"
 
@@ -11,7 +12,7 @@ void juntaLuces(Pintura &p) {
     for (Guion *g : W->guiones) {
         if (g->k != kLuz || g->rota || !g->man || !g->enc || !g->nodo->visible) continue;
         auto *l = (O_UnityEngine_Rendering_Universal_Light2D *)g->man;
-        Luz z{}; z.tipo = l->f_m_LightType; z.id = g->id; memcpy(z.col, &l->f_m_Color, 12); z.fuerza = l->f_m_Intensity; z.volumen = l->f_m_LightVolumeIntensityEnabled ? l->f_m_LightVolumeIntensity : 0;
+        Luz z{}; z.tipo = l->f_m_LightType; z.id = g->id; memcpy(z.col, &l->f_m_Color, 12); z.fuerza = l->f_m_Intensity; z.volumen = mods.aire && l->f_m_LightVolumeIntensityEnabled ? l->f_m_LightVolumeIntensity : 0;
         z.dentro = l->f_m_PointLightInnerRadius; z.fuera = l->f_m_PointLightOuterRadius; z.borde = l->f_m_ShapeLightFalloffSize; z.caida = l->f_m_FalloffIntensity; z.nodo = g->nodo;
         if (l->f_m_LightCookieSprite && ob(l->f_m_LightCookieSprite)->f_m_CachedPtr) z.img = (Imagen *)cosa(l->f_m_LightCookieSprite);
         if (Arr *a = (Arr *)l->f_m_ShapePath) { auto &r = rutas[g->id]; if (r.first != a) { r.first = a; r.second.clear(); const float *f = (float *)a->d(); for (int i = 0; i < a->n; i++) { r.second.push_back(f[i * 3]); r.second.push_back(f[i * 3 + 1]); } } z.ruta = &r.second; }
@@ -59,4 +60,4 @@ static Efectos mezclaEfectos(uint32_t capas) {
     }
     return e;
 }
-void juntaEfectos(Pintura &p) { p.efBaja = mezclaEfectos(1); p.efAlta = mezclaEfectos(1 | 1 << 15); }
+void juntaEfectos(Pintura &p) { p.efBaja = mezclaEfectos(1); p.efAlta = mezclaEfectos(1 | 1 << 15); for (Efectos *e : {&p.efBaja, &p.efAlta}) { if (!mods.brillo) e->brillo = 0; if (!mods.bordes) e->vFuerza = 0; } }

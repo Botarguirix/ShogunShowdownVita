@@ -23,10 +23,12 @@
 
 #include "audio/audio.h"
 #include "vita/pinta_vita.h"
+#include "mods/mods.h"
 #include "rt/motor.h"
 
 int _newlib_heap_size_user = 128 * 1024 * 1024;
 unsigned int sceUserMainThreadStackSize = 4 * 1024 * 1024;  // la logica traducida anida muchas llamadas
+void letrasVita();
 static const char *kBase = "ux0:data/shogunshowdown";
 
 void anota(const char *f, ...) {
@@ -142,6 +144,7 @@ int main() {
         SceUID h = sceKernelCreateThread("sonido", hiloSonido, 64, 256 * 1024, 0, SCE_KERNEL_CPU_MASK_USER_1, nullptr);
         sceKernelStartThread(h, 0, nullptr);
     } else anota("AVISO: falta cabeceras.bin; no habra sonido");
+    letrasVita(); modsInicia(w, kBase, "app0:fuentes");
     bool ok = w.cargaEscena("level0");
     if (ok) motorInicia(w, 0);
     anota("escena: %s, %d camaras, %.1f MiB de datos, %.0f ms", ok ? "leida" : "ERROR", (int)w.camaras.size(), mib(w.bytesArchivos()), (sceKernelGetProcessTimeWide() - t0) / 1000.0);
@@ -171,7 +174,7 @@ int main() {
         w.prepara();
         if (motorEscena() != escena) { escena = motorEscena(); subeTodo(); }
         SceUInt64 m1 = sceKernelGetProcessTimeWide();
-        juntaLuces(pin); juntaEfectos(pin); pin.compone(w);
+        juntaLuces(pin); juntaEfectos(pin); pin.compone(w); modsPinta(pin);
         SceUInt64 m2 = sceKernelGetProcessTimeWide();
         pintaCuadro(pin);
         SceUInt64 c = sceKernelGetProcessTimeWide() - a;
@@ -184,6 +187,7 @@ int main() {
         if (ahora - ultimo > 1) perdidos += ahora - ultimo - 1;
         ultimo = ahora;
         n++;
+        static int nf = 0; static SceUInt64 tf = 0; nf++; if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - tf >= 1000000) { modsFps = tf ? nf * 1e6f / (f - tf) : 0; tf = f; nf = 0; }
         if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - ini > 5000000) {
             EstadoMotor e = motorEstado(); EstadoPinta d = pintaEstado();
             anota("fps %.2f, CPU %.2f ms (max %.2f) de ellos logica %.2f (max %.2f), refrescos perdidos %d, %d tandas y %d puntos | t=%.1f s, %d guiones, %d corrutinas, %d excepciones, %u KiB en %u objetos, %d limpiezas",

@@ -13,7 +13,7 @@ PY="${PYTHON:-$(command -v py >/dev/null && py -3 -c "import sys;print(sys.execu
 if [ "$1" != vita ]; then
   mkdir -p $OBJ
   F="-std=c++17 -O2 -Isrc -I$GEN -fwrapv -fno-strict-aliasing -ffp-contract=off $([ "$1" = prueba ] && echo -DPRUEBA || true)"
-  for f in src/unity/*.cpp src/rt/*.cpp src/audio/*.cpp src/dibujo/*.cpp src/pc/*.cpp $GEN/*.cpp; do
+  for f in src/unity/*.cpp src/rt/*.cpp src/audio/*.cpp src/dibujo/*.cpp src/mods/*.cpp src/pc/*.cpp $GEN/*.cpp; do
     o=$OBJ/$(basename "$f" .cpp).o; W="-Wall -Wextra -Wno-invalid-offsetof"; [[ $f == build/* ]] && W="-w -O1"
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ $GEN/tipos.h -nt "$o" ] || [ -n "$(find src -name '*.h' -newer "$o")" ]; then echo "g++ $F $W -c '$f' -o '$o'"; fi
   done | xargs -d '\n' -P 12 -I{} bash -c '{}'
