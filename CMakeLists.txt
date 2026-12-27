@@ -7,7 +7,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 set(VITA_APP_NAME "Shogun Showdown")
 set(VITA_TITLEID "SHGN00001")
-set(VITA_VERSION "00.11")
+set(VITA_VERSION "00.12")
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
 # Logica del juego traducida (tools/compila.sh la genera); es privada y nunca se publica.
 file(GLOB GEN CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/build/gen/*.cpp)

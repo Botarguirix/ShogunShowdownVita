@@ -146,7 +146,7 @@ Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 | `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación |
 | `ver.txt` | Enseña todas las láminas a la vez |
 
-En `botones.txt`, `vitaL`, `vitaR`, `toqueIzq` y `toqueDer` son los controles propios de la Vita; el reparto de cada uno está en `Gamepad.Lee` (`src/cs/Entrada.cs`) y sus dibujos en `S_InputGlyphs` (`src/cs/Juego.cs`) y `botonesVita` (`src/unity/mundo.cpp`).
+En `botones.txt`, `vitaL`, `vitaR`, `toqueIzq` y `toqueDer` son los controles propios de la Vita; el reparto de cada uno está en `Gamepad.Lee` (`src/cs/Entrada.cs`) y sus dibujos en `S_InputGlyphs` (`src/cs/Juego.cs`) y `src/unity/botones.cpp`. Ese archivo redibuja tres láminas al leerlas: `GamepadGlyphs` (botones), `GamepadShape` (la Vita de Opciones › Mando) y `ControlsButton` (icono). `HOJA=GamepadGlyphs` en PC guarda la lámina ya cambiada en `build/tmp`.
 
 Los ajustes del menú MODS se guardan en `mods.ini` (no hay que borrarlo; sin él, todo original): `font`, `fontname` (manda el nombre si cambia el número), `particles` 0 original, 1 menos, 2 ninguna; `trails`, `glow`, `vignette`, `airlight`, `touch` y `fps`, 0 o 1. Las fuentes propias van en `fuentes/*.ttf`.
 

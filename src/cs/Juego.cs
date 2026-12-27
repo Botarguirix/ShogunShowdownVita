@@ -9,7 +9,8 @@ namespace Vita {
         // La primera vez (aun con teclado y raton) se elige el mando.
         static void PCInitialization(GameInitialization g) {
             Options o = Globals.Options;
-            if (!Options.IsGamepad(o.controlScheme)) { o.controlScheme = o.gamepadScheme; o.gamepadGlyphs = Options.GamepadGlyphs.Playstation; }
+            if (!Options.IsGamepad(o.controlScheme)) o.controlScheme = o.gamepadScheme;
+            o.gamepadGlyphs = Options.GamepadGlyphs.Playstation;   // todas las marcas ensenan los botones de la Vita; las otras guardan SEL y STA
             g.PCInitialization();
         }
     }
@@ -38,7 +39,40 @@ namespace Vita {
             if (ruta == (clasico ? Toque : "<Gamepad>/rightShoulder")) return g.Glyphs[Pantalla.Tactil ? Toque : clasico ? LyR : "<Gamepad>/rightStick/up"].small;
             if (clasico && ruta == "<Gamepad>/buttonNorth") return g.Glyphs["<Gamepad>/leftStick/up"].small;   // girarse
             if (clasico && ruta == "<Gamepad>/rightTrigger") ruta = "<Gamepad>/buttonNorth";              // coger ficha
+            if (t == InputGlyphs.GlyphSize.Small && (ruta == "<Gamepad>/select" || ruta == "<Gamepad>/start"))   // letreros SEL y STA
+                return ((GamepadGlyph)g.Glyphs[ruta == "<Gamepad>/select" ? "<Gamepad>/leftTrigger" : "<Gamepad>/rightTrigger"]).smallSwitch;
             return g.GlyphForBindingPath(ruta, t);
+        }
+    }
+    // Los dibujos de boton son siempre los de la Vita: la opcion lo dice y no cambia.
+    static class S_GamepadGlyphsMenuItem {
+        static void SelectNext(GamepadGlyphsMenuItem m, int paso) { }
+        static void UpdateState(GamepadGlyphsMenuItem m) {
+            m.text.text = Utils.LocalizationUtils.LocalizedString("Menu", "GamepadGlyphs_Name") + " PS Vita";
+        }
+    }
+    // Opciones > Mando: cada letrero en su sitio de la Vita (medidas del dibujo de botones.cpp, con el centro en 0,0).
+    static class S_ButtonPrompt {
+        static void UpdateState(ButtonPrompt b) {
+            Transform g = b.transform.parent, lienzo = g != null ? g.parent : null;
+            if (lienzo == null || lienzo.parent == null || lienzo.parent.name != "GamepadControlsDisplay") { b.UpdateState(); return; }
+            bool clasico = Globals.Options.gamepadScheme == Options.ControlScheme.GamepadLegacy, fuera = false;
+            float x = 0, y = 0, letrero = b.text.rectTransform.anchoredPosition.x;
+            switch (b.name) {
+                case "ButtonNorth": x = 61; y = 17; letrero = 47; fuera = clasico; break;   // en Antigua, girarse va con la palanca y el triangulo coge ficha
+                case "ButtonEast": x = 70; y = 8; letrero = 38; break;
+                case "ButtonSouth": x = 61; y = -1; letrero = 47; break;
+                case "ButtonWest": x = 52; y = 8; break;
+                case "LeftTrigger": x = -60; y = 38; b.bindingPath = clasico ? "rightStickPress" : "leftTrigger"; if (clasico) { x = 34; y = -12; } break;   // informacion
+                case "LeftShoulder": x = -60; y = 38; fuera = !clasico; break;
+                case "RightTrigger": x = 60; y = 38; if (clasico) { x = 61; y = 17; letrero = 63; } break;
+                case "RightShoulder": x = 60; y = 38; if (!clasico) { if (Pantalla.Tactil) { x = -30; y = -12; } else { x = 61; y = -16; letrero = 63; } } break;
+                default: ((RectTransform)g).anchoredPosition = new Vector2(g.name == "LeftStick" ? -96 : 140, 0); b.UpdateState(); return;
+            }
+            b.UpdateState();
+            ((RectTransform)b.transform).anchoredPosition = new Vector2(x, y) - ((RectTransform)g).anchoredPosition;
+            b.text.rectTransform.anchoredPosition = new Vector2(letrero, b.text.rectTransform.anchoredPosition.y);
+            if (fuera) b.image.enabled = b.text.enabled = false;
         }
     }
     // El juego usa expresiones regulares solo en estos dos sitios: hechos a mano, sin arrastrar esa biblioteca.

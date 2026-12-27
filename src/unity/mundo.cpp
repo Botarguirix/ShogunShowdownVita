@@ -51,25 +51,11 @@ const Textura *Mundo::textura(const Archivo *de, Ref ref) {
     return (h = std::move(t)).get();
 }
 
-// Hoja de dibujos de botones: donde el mando de PC tiene gatillos (LT, L2, ZL, L1) la Vita muestra su L y su R, y donde
-// tiene pulsar la palanca derecha va una pantalla tocada. El boton del mapa es SELECT. Fila 0 abajo.
-static void botonesVita(std::vector<uint8_t> &p) {
-    auto copia = [&](int x, int y, int an, int al, int X, int Y) { for (int j = 0; j < al; j++) memcpy(&p[((Y + j) * 256 + X) * 4], &p[((y + j) * 256 + x) * 4], an * 4); };
-    for (int d = 0; d < 32; d += 16) {  // L y despues R
-        copia(96 + d, 192, 16, 16, 64 + d, 192);  // realce
-        for (auto &q : {std::pair<int, int>{0, 192}, {64, 208}, {64, 224}, {96, 224}}) copia(32 + d, 192, 16, 16, q.first + d, q.second);
-        for (auto &q : {std::pair<int, int>{128, 200}, {192, 216}, {192, 232}, {224, 232}}) copia(128 + d, 184, 16, 8, q.first + d, q.second);
-    }
-    auto pinta = [&](int X, int Y, int an, int al, const char *const *f) {  // f: de arriba abajo
-        for (int j = 0; j < al; j++) for (int i = 0; i < an; i++) { uint8_t *d = &p[((Y + al - 1 - j) * 256 + X + i) * 4]; d[0] = 232; d[1] = 236; d[2] = 232; d[3] = f[j][i] == '#' ? 255 : 0; } };
-    static const char *const nada[16] = {"                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                ", "                "};
-    static const char *const toque[8] = {" ############## ", "##            ##", "##     ##     ##", "##    ####    ##", "##    ####    ##", "##     ##     ##", "##            ##", " ############## "};
-    static const char *const lyr[8] = {"                ", " #         ###  ", " #      #  #  # ", " #     ### ###  ", " #      #  # #  ", " ###       #  # ", "                ", "                "};
-    static const char *const sel[8] = {"          ", "### ### # ", "#   #   # ", "### ##  # ", "  # #   # ", "### ### ##", "          ", "          "};
-    pinta(240, 112, 16, 16, nada); pinta(240, 116, 16, 8, toque); pinta(224, 112, 16, 16, nada); pinta(224, 116, 16, 8, lyr); pinta(163, 168, 10, 8, sel);
-}
-
 int (*retocaTextura)(const Textura &, int, std::vector<uint8_t> &) = nullptr;
+// De paleta a color entero.
+static void despliega(const std::vector<uint8_t> &z, int bits, std::vector<uint8_t> &sal) {
+    const uint8_t *i = &z[4u << bits]; for (size_t k = 0, n = sal.size() / 4; k < n; k++) { int c = bits == 8 ? i[k] : i[k / 2] >> (k & 1 ? 4 : 0) & 15; memcpy(&sal[k * 4], &z[c * 4], 4); }
+}
 int Mundo::compacta(const Textura &t, std::vector<uint8_t> &sal) {
     struct Pieza { uint32_t ini; int an, al, bits; uint32_t n; };
     static std::vector<uint8_t> f; static std::map<std::pair<uint32_t, int64_t>, Pieza> tabla; static bool leido = false;
@@ -90,6 +76,7 @@ int Mundo::compacta(const Textura &t, std::vector<uint8_t> &sal) {
         for (size_t j = 0; si && j < k; j++) si = q.bits == 32 ? i[j * 4 + 3] == 255 : q.bits == 8 ? sal[i[j] * 4 + 3] == 255 : (j & 1) || (sal[(i[j / 2] & 15) * 4 + 3] == 255 && sal[(i[j / 2] >> 4) * 4 + 3] == 255);
         t.opaca = si;
     }
+    if (q.bits < 32 && dibujoVita(t)) { std::vector<uint8_t> c((size_t)q.an * q.al * 4); despliega(sal, q.bits, c); sal = std::move(c); return 32; }   // los dibujos nuevos traen otros colores
     return retocaTextura ? retocaTextura(t, q.bits, sal) : q.bits;
 }
 
@@ -98,8 +85,8 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
     std::vector<uint8_t> z;
     if (int bits = compacta(t, z)) {
         if (bits == 32) sal = std::move(z);
-        else { const size_t n = (size_t)t.ancho * t.alto * t.mult * t.mult; const uint8_t *i = &z[4u << bits]; sal.resize(n * 4); for (size_t k = 0; k < n; k++) { int c = bits == 8 ? i[k] : i[k / 2] >> (k & 1 ? 4 : 0) & 15; memcpy(&sal[k * 4], &z[c * 4], 4); } }
-        if (t.nombre == "GamepadGlyphs" && t.ancho == 256 && t.alto == 256) botonesVita(sal);
+        else { sal.resize((size_t)t.ancho * t.alto * t.mult * t.mult * 4); despliega(z, bits, sal); }
+        if (dibujoVita(t)) pintaVita(t, sal);
         return true;
     }
     size_t n = (size_t)t.ancho * t.alto;
@@ -109,7 +96,7 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
     const uint8_t *s;
     if (t.dentro) s = t.dueno->datos.data() + t.desp;
     else { if (!leeTrozo(carpeta_ + "/" + t.archivo, t.desp, n * bpp, b)) { avisos.push_back("faltan pixeles: " + t.nombre); return false; } s = b.data(); }
-    if (t.formato == 4 && !t.dentro && t.nombre != "GamepadGlyphs") { sal = std::move(b); if (retocaTextura) retocaTextura(t, 32, sal); return true; }
+    if (t.formato == 4 && !t.dentro && !dibujoVita(t)) { sal = std::move(b); if (retocaTextura) retocaTextura(t, 32, sal); return true; }
     sal.resize(n * 4);
     for (size_t i = 0; i < n; i++, s += bpp) {
         uint8_t *d = &sal[i * 4];
@@ -118,7 +105,7 @@ bool Mundo::pixeles(const Textura &t, std::vector<uint8_t> &sal) {
         else if (bpp == 3) { d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = 255; }
         else { d[0] = d[1] = d[2] = 255; d[3] = s[0]; }
     }
-    if (t.nombre == "GamepadGlyphs" && t.ancho == 256 && t.alto == 256) botonesVita(sal);
+    if (dibujoVita(t)) pintaVita(t, sal);
     if (retocaTextura) retocaTextura(t, 32, sal);
     return true;
 }
@@ -149,6 +136,7 @@ Imagen *Mundo::imagen(const Archivo *de, Ref ref) {
     for (float &v : s->trect) v = r.f();
     s->tdesp[0] = r.f(); s->tdesp[1] = r.f();
     s->tex = textura(a, rt);
+    if (s->tex && dibujoVita(*s->tex) == 2) { memcpy(s->trect, s->rect, sizeof s->trect); s->tdesp[0] = s->tdesp[1] = 0; }   // la Vita dibujada es mas ancha que el recorte del mando
     if (r.mal || !s->tex || !(s->ppu > 0) || s->trect[2] < 0 || s->trect[0] + s->trect[2] > s->tex->ancho + 1 || s->trect[1] + s->trect[3] > s->tex->alto + 1) {
         avisos.push_back("imagen mal leida: " + s->nombre);
         return nullptr;

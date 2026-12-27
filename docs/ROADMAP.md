@@ -72,7 +72,7 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 
 | Qué pide | Estado |
 |---|---|
-| Controles con los botones de la Vita, sin L2/R2/L3/R3 | 🖥️ hecho en la 00.11 |
+| Controles y dibujos con los botones de la Vita, sin L2/R2/L3/R3 | 🖥️ controles en la 00.11 y dibujos en la 00.12 |
 | MODS: 15 fuentes, las 4 del sistema y la original | 🖥️ hecho en la 00.10; las 4 del sistema solo se podrán ver en la Vita |
 | MODS: recortes de efectos con «Original» | 🖥️ hechos; falta medir en la Vita cuánto ayudan |
 | Logros con imagen, lista y aviso | 🖥️ ya los trae el juego: sus 36 misiones son los logros de Steam. Se guardan en la partida y se ven con su dibujo en Archivo › Misiones. El aviso al completar una sale del propio juego; sin ver todavía en el port |
@@ -112,7 +112,8 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 - Las ayudas muestran el control que toca, también al apagar el táctil en MODS. Pulsar la palanca derecha se ignora en los dos primeros: en el original es una función de pruebas que mata a los enemigos.
 - SELECT: mapa. SELECT + START: menú MODS.
 - Siguen en el menú, sin efecto en la Vita: Vibración, Teclado y Mouse.
-- La primera vez se eligen solos el mando y los dibujos de PlayStation.
+- Los dibujos de botones son los de la Vita (00.12), hechos por el proyecto en `src/unity/botones.cpp`: △ ○ ✕ □ con sus colores, L y R alargados, palancas con aro, cruceta de cuatro brazos con el que se pulsa lleno, SEL y STA, pantalla tocada y L+R. En Opciones › Mando sale una Vita en vez del mando de PC, con cada letrero junto a su botón (`S_ButtonPrompt`).
+- «Glifos» dice siempre «PS Vita» y no cambia. La primera vez se elige solo el mando.
 
 ## Público
 - La lógica traducida lleva código derivado del juego, así que un VPK jugable es siempre personal. Lo que se puede compartir es `build/publico/ShogunShowdownVita-<versión>-convertidor.zip` (`tools/haz_publico.py`): motor, traductor, convertidor y arte propio.
@@ -144,6 +145,7 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 25-12-2026 | 00.09 (`0F09383987B9…52180C`) | montón 76 MiB (el total no se ha medido) | 91 MiB de vitaGL (el total no se ha medido) | 0,09-0,19 ms: cumple | 44-72 / 3-4 / 6-8 / 13-25 % | 44 portada, 41 mapa, 34-42 combate | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): portada, campamento, mapa, combate y Daisuke, sin errores; no llega a 60 |
 | 25-12-2026 | 00.10 (`BE75BD7458A0…258071`) | sin medir | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ menú MODS y recortes en la portada de Vita3K, sin errores |
 | 27-12-2026 | 00.11 (`2156ED09C754…A8ED4E`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ controles adaptados: los tres repartos en PC y «Antigua» en un combate de Vita3K, sin errores; 2 partidas automáticas en PC idénticas a la 00.10 |
+| 27-12-2026 | 00.12 (`F22D297782F5…D467F1`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | 0,04 ms en Vita3K (no vale para la consola) | sin medir en la consola | no aplica | 🖥️ dibujos de botones de la Vita: Opciones › Mando y combate en Vita3K sin errores; tutorial, tienda y mapa en PC; 4 partidas automáticas con sonido idéntico a la 00.11 y diferencias solo donde hay botones |
 
 ## Cambios respecto al original
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».

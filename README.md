@@ -5,7 +5,7 @@
 ## Español
 Motor propio para PS Vita (no es un emulador) que ejecuta **tu copia legal** de *Shogun Showdown*. La lógica se traduce en tu PC a partir de tus archivos.
 
-**Versión 0.0.9-alpha** · Title ID `SHGN00001` · Estado: se juega en la consola; 34-44 FPS con los relojes de fábrica, sin llegar todavía a los 60 previstos. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
+**Versión 0.0.12-alpha** · Title ID `SHGN00001` · Estado: la 0.0.9 se jugó en la consola a 34-44 FPS con los relojes de fábrica (menos en la tienda y el mapa), sin llegar a los 60 previstos. Lo añadido después (menú MODS, controles y botones de la Vita) solo se ha visto en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
 
 ### 🤖 Proyecto 100 % "vibecoded"
 Todo el código, las herramientas, las pruebas y la documentación los ha escrito una IA. El usuario dirige, prueba en la consola y da su opinión. Puede haber errores que nadie ha revisado a mano.
@@ -52,7 +52,7 @@ La primera vez que se abre tarda más, porque prepara los gráficos. Las partida
 | Mapa | SELECT |
 | Información | Tocar la pantalla. Con el táctil apagado en MODS: palanca derecha hacia arriba |
 | Menú MODS | SELECT + START (primero SELECT) |
-| Resto de acciones | Las que indica el juego en pantalla, con los botones de PlayStation |
+| Resto de acciones | Las que indica el juego en pantalla, con los dibujos de los botones de la Vita |
 
 Se cambia el reparto en Opciones › Controles › Mando. Con el reparto «Antigua»:
 
@@ -85,7 +85,7 @@ Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAM
 ## English
 A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. Game logic is translated on your PC from your files.
 
-**Version 0.0.9-alpha.** Playable on hardware at 34-44 FPS with stock clocks; the 60 FPS target is not reached yet and a full run has not been tested on the console.
+**Version 0.0.12-alpha.** Version 0.0.9 ran on hardware at 34-44 FPS with stock clocks (lower in shops and the map); the 60 FPS target is not reached yet and a full run has not been tested on the console. Everything added since (MODS menu, Vita controls and button art) has only been seen on PC and in the Vita3K emulator.
 
 - **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** (Anthropic) with Claude Code. The user directs and tests.
 - **Legal:** this project does not support piracy. Nothing from the game is included. There is no VPK to download: the one you build contains translated game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.

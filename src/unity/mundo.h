@@ -10,6 +10,8 @@ struct Mat34 { float m[12]; };  // 3 filas x 4 columnas
 // Todo lo que la logica del juego puede nombrar. "man" es su pareja en la logica traducida.
 struct Cosa { int clase = 0; int32_t id = 0; void *man = nullptr; bool rota = false; std::string nombre; virtual ~Cosa() {} virtual bool esComp() const { return false; } };
 struct Textura : Cosa { int ancho = 0, alto = 0, formato = 0, filtro = 0, repU = 0, repV = 0; int64_t desp = 0; uint32_t tam = 0; std::string archivo; const Archivo *dueno = nullptr; bool dentro = false, pantalla = false; mutable int8_t opaca = -1; mutable int mult = 1; int version = 0; std::vector<uint8_t> propios; };  // opaca: 1 si no tiene ningun punto transparente; -1 sin mirar. mult: los pixeles leidos son mult veces mas; version: crece cuando hay que volver a leerlos
+int dibujoVita(const Textura &t);                                                      // laminas de botones que se redibujan (botones.cpp)
+void pintaVita(const Textura &t, std::vector<uint8_t> &rgba);
 extern int (*retocaTextura)(const Textura &t, int bits, std::vector<uint8_t> &d);  // los mods cambian aqui las laminas de letras; devuelve los bits nuevos
 struct Imagen : Cosa { float borde[4] = {0, 0, 0, 0}, rect[4], pivote[2], ppu, trect[4], tdesp[2]; const Textura *tex = nullptr; };
 struct Nodo;
