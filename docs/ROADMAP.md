@@ -67,19 +67,29 @@ Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una
 - **En Vita3K:** campamento, mapa, combate y un jefe, sin errores nuevos; la música nunca llegó tarde. Sus tiempos son los del PC y no valen.
 - El registro dice ahora qué limita en cada medida (`limite: [CPU-bound]`...) y cuánto usa el ayudante.
 
-## Qué nos falta según VitaComun4Claude (revisado el 25-12-2026)
-| Qué | Estado |
+## Qué nos falta según VitaComun4Claude (revisado el 27-12-2026)
+Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local (logros, recorrido de salas, reglas de MODS y táctil).
+
+| Qué pide | Estado |
 |---|---|
-| Menú MODS con las 15 fuentes, las del sistema y la original (obligatorio en ports nuevos) | 🖥️ hecho en la 00.10 (25-12-2026), ver abajo. Las cuatro del sistema solo se podrán ver en la Vita |
-| Recortes de efectos que se puedan apagar en MODS (partículas, luces, halos), con «Original» | 🖥️ partículas, estelas, resplandor, bordes oscuros y rayos de luz. Falta medir en la Vita cuánto ayudan |
-| Táctil en menús y combate | ⬜ tocar solo enseña información (se puede apagar en MODS) |
+| Controles con los botones de la Vita, sin L2/R2/L3/R3 | 🖥️ hecho en la 00.11 |
+| MODS: 15 fuentes, las 4 del sistema y la original | 🖥️ hecho en la 00.10; las 4 del sistema solo se podrán ver en la Vita |
+| MODS: recortes de efectos con «Original» | 🖥️ hechos; falta medir en la Vita cuánto ayudan |
+| Logros con imagen, lista y aviso | 🖥️ ya los trae el juego: sus 36 misiones son los logros de Steam. Se guardan en la partida y se ven con su dibujo en Archivo › Misiones. El aviso al completar una sale del propio juego; sin ver todavía en el port |
+| MODS con el aspecto del juego y abierto también desde el título y la pausa | ⬜ a medias: se abre con SELECT + START en cualquier momento, con aspecto propio |
+| MODS: trucos, ir a una zona, color de letra, ritmo (Automático / 60 / 45 / 30) | ⬜ |
+| Táctil en menús y combate; panel trasero si aporta | ⬜ tocar solo enseña información |
+| Dos VPK: el de jugar y el de pruebas (guía 29) | ⬜ hay uno solo, y lee `botones.txt`. El de pruebas necesita otro Title ID: preguntar antes |
 | Zip personal para otra Vita en cada versión (guía 25) | ⬜ |
 | Pantalla de carga con imagen elegida por el usuario, barra y versión del juego (guía 26) | ⬜ |
-| Usar los 4 núcleos | ⬜ a medias: el juego en el 0, sonido en el 1 y ayudante en el 2 |
-| Medir a 500/222, y el total de RAM y VRAM | ⬜ |
+| `docs/CHECKPOINT.md` para retomar el trabajo (guía 28) | ⬜ |
+| Recorrido de todas las salas con foto y medida, y pulsaciones al azar | ⬜ a medias: el jugador automático juega partidas en PC; falta recorrer todas las salas y `docs/SALAS.md` |
+| Imagen de controles para el README | ⬜ hay tabla, no imagen |
+| 60 FPS; medir a 500/222 y el total de RAM y VRAM | ⬜ 34-44 FPS con los relojes de fábrica |
+| Usar los 4 núcleos | ⬜ a medias: el juego en el 0, sonido en el 1 y ayudante en el 2. Pintar desde otro núcleo ayudó a otros ports que limitaba el procesador |
 | Partida completa y sesión de una hora en la consola | ⬜ |
-| GIF para comprobar el movimiento | ⬜ solo fotos sueltas |
-| Hilo vigilante que anote dónde se queda si se cuelga | ⬜ |
+| GIF para comprobar el movimiento; hilo vigilante si se cuelga | ⬜ |
+| Jugar en red local (guía 27) | no aplica: es de un jugador |
 
 ## Menú MODS (00.10, 25-12-2026) 🖥️ sin probar en la consola
 - Se abre con SELECT + START. No se usa L+R+SELECT, como en otros ports, porque aquí L y R mueven al personaje y gastan turno. El toque corto de SELECT (mapa) llega ahora al soltarlo; mantenido, a los 0,2 s.
