@@ -7,7 +7,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 set(VITA_APP_NAME "Shogun Showdown")
 set(VITA_TITLEID "SHGN00001")
-set(VITA_VERSION "00.50")
+set(VITA_VERSION "01.00")
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
 # MAQUINA=ON: la consola lee la logica de las librerias del usuario (src/vm) y el VPK no lleva nada del juego.
 # MAQUINA=OFF: logica traducida (tools/compila.sh la genera); es privada y nunca se publica.

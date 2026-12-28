@@ -199,13 +199,13 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 27-12-2026 | 00.14 recompilada con el arreglo del traductor (`C88082FD7700…482AED`) | montón 76 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ una partida automática de 69 s en Vita3K, 0 errores; sin instalar |
 | 27-12-2026 | 00.14 «máquina» (`2FD14A3D5CB2…CD3130`) | montón 100 MiB en Vita3K | vitaGL deja 4,5 MiB libres | hasta 0,22 ms: cumple | 45-92 / 3-4 / 6-7 / 13-26 % | 36 combate | 333/222/111 (de fábrica) | ✅ combates del primer día en la Vita (PCH-1010), 0 errores; instalada |
 | 28-12-2026 | 00.15 «máquina» de jugar (`9C24418CF2EC…5655EA`) | montón 95-101 MiB (el total no se ha medido) | vitaGL libre 4,5 MiB | 0,11-0,16 ms de media (máx. 0,57): cumple | 49-73 / 3-4 / 6-7 / 14-15 % en combate | 31-41 combate; portada a los 7 s de encender la gráfica | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): primera preparación con los archivos de Steam (85-86 s, datos correctos), pantalla de carga, portada y una partida corta sin errores. Las cifras son de la penúltima compilación, que solo se diferencia en la pantalla de carga |
-| 28-12-2026 | 00.50 «máquina» de jugar (`15DBB868677B…5976C7`) | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | no aplica | 🖥️ es la última 00.15 con otro número de versión; arranca hasta la portada en Vita3K. Publicada como 0.5.0 |
+| 28-12-2026 | 00.50 «máquina» de jugar (`15DBB868677B…5976C7`) | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | no aplica | ✅ arranca hasta la portada del juego desde la LiveArea, 44 FPS ahí, 0 errores (500/222 y partida, sin probar); es la última 00.15 con otro número de versión; arranca hasta la portada en Vita3K. Publicada como 0.5.0 |
 
 ## Cambios respecto al original
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».
 
 ## Release pública: qué cumple de VitaComun4Claude (revisado el 27-12-2026)
-Publicada: `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
+Publicada: `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0.5.0 sin resolver (60 FPS, tirones, partida completa sin probar). Antes, `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
 | Regla | Estado |
 |---|---|
 | 30: solo herramientas, nada del juego | ✅ cumple. Con la versión máquina se podrá adjuntar un VPK de 1,7 MB |
@@ -213,4 +213,4 @@ Publicada: `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el pr
 | 29: dos VPK | ✅ desde la 00.15: de jugar (`SHGN00001`) y de pruebas (`SHGN00002`), mismo programa. El de jugar no mira los archivos de prueba (comprobado dejándolos puestos) |
 | 26: carga con imagen y versión | ✅ desde la 00.15, en todos los arranques (el aviso de otra versión, solo 🖥️); la versión se lee de los archivos y, si no vale, dice cuál es. La pantalla inicial de volumen e idioma no aplica: el juego de PC no abre con un menú de configuración |
 | 28: `docs/CHECKPOINT.md` | hecho |
-| Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). La carga, ✅ vista en la consola; icono, portada y LiveArea instalados sin error pero sin ver |
+| Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). Carga y LiveArea, ✅ vistas en la consola (0.5.0, 28-12-2026); el icono se ve, pero el círculo corta el nombre y el letrero lo tapa; la portada, sin ver (dura muy poco) |

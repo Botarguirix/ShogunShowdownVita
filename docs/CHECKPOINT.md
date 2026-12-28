@@ -3,20 +3,19 @@
 **28-12-2026, madrugada.** Se reescribe entero cada vez; lo terminado va a [ROADMAP](ROADMAP.md).
 
 ## Versión buena
-- **0.5.0 (`00.50`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `15DBB868677BC9131B038A6FF7B90CC7E44481FBC311D77B77AAB6E0605976C7`. La consola lee la lógica; el VPK no lleva código del juego.
-- En la Vita 74 (la misma que la 67) están los dos VPK de la 00.15 (de jugar y de pruebas, `SHGN00002`): mismo programa con otro número.
+- **1.0 (`01.00`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `59BC5E356ABEB6DA264806119BF7113D80A2BC71333EBA90791E9C2F8D5EB272`. La consola lee la lógica; el VPK no lleva código del juego.
+- En la Vita 74 (la misma que la 67) está solo la 1.0 publicada. «Shogun PRUEBAS» se borró a petición del usuario (el PC lo sigue compilando para Vita3K; no se publica).
 - La partida del usuario está repuesta. Ninguna reserva tomada.
-- En GitHub: código y release `v0.5.0` (VPK de jugar y convertidor).
+- En GitHub: código y release `v1.0.0` (VPK de jugar y convertidor).
 
 ## A medias
 - La versión traducida (`compila.sh vita`) compila con los cambios de la 00.15, sin probar.
 
 ## Siguientes pasos
-1. En la 74: ver icono, portada y LiveArea (la vieja puede seguir hasta reiniciar la consola).
-2. Instalar la 0.5.0 publicada en la 74.
-3. Velocidad: medir a 500/222 (los sube el usuario); quitar los tirones de la primera vez preparando funciones durante la carga.
-4. Repasar menús, héroes y jefes con la máquina.
-5. Sin explicar: en la consola, el cuadro 2400 sale con la animación desfasada entre versiones; no es el ritmo del sonido.
+1. Icono: en la consola el círculo corta «SHOGUN» por los lados y el letrero lo tapa; subir y encoger el nombre. La LiveArea se ve bien. La portada (`pic0`) dura menos que una captura: sin ver.
+2. Velocidad: medir a 500/222 (los sube el usuario); quitar los tirones de la primera vez preparando funciones durante la carga.
+3. Repasar menús, héroes y jefes con la máquina.
+4. Sin explicar: en la consola, el cuadro 2400 sale con la animación desfasada entre versiones; no es el ritmo del sonido.
 
 ## Trampas
 - La consola solo enseña imágenes en memoria seguida (PHYCONT o de vídeo). Con memoria normal la pantalla queda negra y Vita3K no lo delata.
