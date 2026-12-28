@@ -44,12 +44,19 @@ Resultado en `build/entrega/` (o en `-Salida "<carpeta nueva>"`; tiene que estar
 
 En la consola hace falta `ur0:data/libshacccg.suprx`. El primer arranque tarda más: prepara los gráficos y los guarda en `ux0:data/shogunshowdown/graficos/`.
 
+### Los datos, directamente en la Vita (desde la 00.14)
+En vez de preparar los datos en el PC, se puede copiar el contenido de la carpeta `Shogun Showdown` de Steam en `ux0:data/shogunshowdown/` (hacen falta `UnityPlayer.dll` y `ShogunShowdown_Data`). Al abrir el juego, la Vita crea `cabeceras.bin` y `texturas.bin`. Al terminar se pueden borrar los `*.assets.resS` y `UnityPlayer.dll`. El VPK sigue saliendo del convertidor.
+- El mismo código en PC: `build/pc/shogun_pc.exe --prepara <carpeta del juego> <carpeta _Data>`. Escribe en la carpeta `_Data` que se le da: usar una copia, nunca la de Steam.
+- `opciones.txt` con `foto` guarda la pantalla de la primera vez en `foto_carga.bmp`.
+
 ## 3. Compilar mientras se desarrolla
 ```bash
 bash tools/compila.sh vita      # build/vita/shogun.vpk
 bash tools/compila.sh pc        # build/pc/shogun_pc.exe, sin ventana, para pruebas
 bash tools/compila.sh todo      # las dos
 bash tools/compila.sh prueba    # comparador con el juego original (apartado 6)
+bash tools/compila.sh vmpc      # build/pc/shogun_vm.exe y prueba_vm.exe: no traducen nada, leen las librerías del juego
+bash tools/compila.sh vmvita    # build/vita_vm/shogun.vpk, sin código del juego dentro
 ```
 Solo recompila lo que cambió. No lanzar dos a la vez: comparten `build/gen`.
 
@@ -61,6 +68,8 @@ Solo recompila lo que cambió. No lanzar dos a la vez: comparten `build/gen`.
 | Una función interna de Unity que falta | `src/rt/`, con el nombre `n_<Tipo>_<Metodo>`; el traductor la encuentra solo |
 | El comportamiento de un método del juego | `src/cs/Juego.cs`: clase `S_<Tipo>` y método con el mismo nombre. Si dentro se llama a ese mismo método, se ejecuta el del juego: **así no se copia su código** |
 | Versión y nombre | `CMakeLists.txt` |
+
+**Versión «máquina»** (`vmpc`, `vmvita`): `src/vm/cil.cpp` lee las librerías .NET, `clases.cpp` coloca las clases, `compila.cpp` prepara cada función la primera vez que se usa, `corre.cpp` la ejecuta y `datos.cpp` lee los datos de los guiones. `tools/genera_nativas.py` une solas las funciones `n_*` de `src/rt`. En la Vita hace falta `ShogunShowdown_Data/Managed`. Lo que cambie en `src/rt` vale para las dos versiones: para leer un campo de una clase del juego usar `CAMPO(...)` y para llamar a su lógica `logica<...>(...)`, nunca `O_*` directamente.
 
 Si cambia `tools/texturas.py` hay que rehacer los datos y volver a copiarlos:
 ```bash
@@ -115,6 +124,9 @@ Ejemplo: `bot400004` es la opción 400 con la semilla 4. El jugador automático 
 | `bash tools/pruebas_menu.sh` | Recorre todos los menús. Tarda alrededor de 1 minuto; fotos en `work/capturas`, registros en `work/pr` |
 | `bash tools/juega_partidas.sh <exe> <nombre>` | Juega 4 partidas repetibles y guarda fotos y sonido en `work/partidas/<nombre>` |
 | `py -3 tools/compara_partidas.py <nombre1> <nombre2>` | Dice si dos versiones se ven y suenan igual |
+| `pwsh tools/ensayo_vm.ps1` y `build/pc/prueba_vm.exe build/vm <Managed> build/vm/ensayo.txt` | Compara la máquina con .NET en 280 casos |
+| `RITMO=40` delante de `juega_partidas.sh` | El sonido avanza como si el juego fuera a 40 FPS, como en la consola |
+| `build/pc/prueba_vm.exe build/cs <Managed> work/casos.txt` | Compara la máquina con el juego original en 3.120 cálculos |
 | `py -3 tools/mosaico.py <nombre> 100,200` | Junta varias fotos de `work/capturas` en una |
 
 **Antes y después de un cambio:** guardar una copia de `shogun_pc.exe`, hacer el cambio, compilar y:
@@ -139,11 +151,14 @@ Space = ✕, X = ○, C = △, Z = □. `tools/compara_instante.py <_Data> <capt
 Los tiempos y la memoria de vídeo de Vita3K **no valen** para la consola. Si la captura de la ventana sale negra, usar `fotos.txt`.
 
 ## 6. Probar en la Vita
+Cada compilación da dos VPK con el mismo programa: `shogun.vpk` (de jugar, `SHGN00001`) y `shogun_pruebas.vpk` (`SHGN00002`). **Los archivos de prueba de esta tabla solo los mira el de pruebas.** Comparten datos y partida: guardar la partida antes y reponerla después.
+
 Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 | Archivo | Qué hace |
 |---|---|
 | `botones.txt` | Pulsaciones de `tools/pulsa.py`; el juego se maneja solo |
 | `fotos.txt` | Números de cuadro; deja `foto_<n>.bmp` |
+| `azar.txt` | Un número (p. ej. `1798200000`): la partida sale siempre igual. Solo para pruebas |
 | `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación. `mando`: anota cada botón que llega, por las dos lecturas de la consola |
 | `ver.txt` | Enseña todas las láminas a la vez |
 
@@ -195,6 +210,8 @@ build/pc/prueba_audio.exe "<ShogunShowdown_Data>" work/datos
 ```
 
 ## 8. Compartir
+- `python tools/haz_livearea.py`: rehace icono, portada, LiveArea y `recursos/carga.pal` desde `recursos/arte`.
+- `python tools/zip_vita.py <shogun.vpk> <carpeta _Data preparada>`: zip **personal** para otra Vita en `build/zip_vita/`. Nunca se sube.
 ```bash
 py -3 tools/haz_livearea.py     # rehace el icono y la LiveArea (arte propio)
 py -3 tools/haz_publico.py      # build/publico/ShogunShowdownVita-<versión>-convertidor.zip

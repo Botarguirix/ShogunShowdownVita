@@ -3,7 +3,7 @@ Uso: python tools/haz_publico.py"""
 import os, re, sys, zipfile
 R = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 LLEVA = ('src', 'tools', 'sce_sys', 'recursos'); SUELTOS = ('CONVERTIR.bat', 'CMakeLists.txt', 'README.md', '.gitignore', 'docs/HERRAMIENTAS.md', 'docs/ROADMAP.md', 'docs/VIABILIDAD.md')
-TIPOS = {'.cpp', '.h', '.c', '.cs', '.py', '.sh', '.ps1', '.bat', '.png', '.xml', '.txt', '.md', '.ttf', ''}
+TIPOS = {'.cpp', '.h', '.c', '.cs', '.py', '.sh', '.ps1', '.bat', '.png', '.xml', '.txt', '.md', '.ttf', '.pal', ''}
 PRIVADO = re.compile(rb'Users[\\/]+(?!<)[A-Za-z]|/home/[a-z]|192\.168\.|[\w.]+@(?!users\.noreply)[\w]+\.(com|es|net)')
 l = [f for f in SUELTOS]
 for c in LLEVA:
@@ -15,7 +15,7 @@ for f in l:
     b = open(os.path.join(R, f), 'rb').read()
     if os.path.splitext(f)[1] not in TIPOS or (len(b) > 450000): mal.append(f + ': tipo o tamano raro')
     # Los avisos de las fuentes llevan el correo publico de sus autores.
-    m = None if f.endswith(('.png', '.ttf')) or 'licencias' in f else PRIVADO.search(b)
+    m = None if f.endswith(('.png', '.ttf', '.pal')) or 'licencias' in f else PRIVADO.search(b)
     if m: mal.append('%s: dato privado cerca de %r' % (f, m.group()))
 if mal: sys.exit('NO se crea:\n' + '\n'.join(mal))
 v = re.search(r'VITA_VERSION "([\d.]+)"', open(os.path.join(R, 'CMakeLists.txt'), encoding='utf8').read()).group(1)

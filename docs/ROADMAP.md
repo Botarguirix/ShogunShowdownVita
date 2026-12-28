@@ -25,7 +25,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC (incluye Vita3K) · ⬜ pend
 | H9 | Luces, brillo y partículas como el original | Comparación lado a lado con el PC | 🖥️ luces, brillo, color y partículas. En la Vita el brillo se calcula con menos muestras (ver abajo) |
 | H10 | 100 % en Vita3K | Lista completa de pruebas sin fallos | 🖥️ casi: el repaso de losetas, enemigos y jefes se ha hecho en PC; en Vita3K, portada, Teclado, tutorial, combates y un jefe (Iwao) |
 | H11 | Rendimiento y límites en la consola | FPS fijos, RAM, VRAM y audio dentro de límite en las zonas pesadas | ⬜ en curso: 34 FPS en el tutorial con relojes de fábrica; la 00.09 va a 34-44 FPS con relojes de fábrica y el sonido ya cumple; falta medir a 500/222 |
-| H12 | Publicación | VPK público sin nada del juego y convertidor probado en limpio | 🖥️ convertidor probado en limpio y paquete público preparado; sin publicar. No puede haber un VPK público jugable (ver abajo) |
+| H12 | Publicación | VPK público sin nada del juego y convertidor probado en limpio | 🖥️ convertidor probado en limpio y paquete público preparado; sin publicar. El VPK «máquina» ya no lleva nada del juego; falta probarlo en la consola antes de publicarlo |
 
 H6 se adelanta a H10 a propósito: Vita3K no sirve para medir la velocidad real, y conviene saber pronto si las luces caben.
 
@@ -51,6 +51,48 @@ Relojes de fábrica: CPU 333, bus 222, GPU 111 MHz. **A 500/222 aún no se ha me
 - **Recortes de MODS, mismo combate parado:** 36,9 FPS con todo original y 51,3 con partículas en «Menos» y estelas, resplandor y bordes oscuros quitados. `[GPU-bound]` a 111 MHz en los dos casos.
 - **Letra pequeña:** en combate, el panel de ayuda y los letreros de abajo a la derecha se leen con esfuerzo en la captura; falta juzgarlo en la pantalla.
 - **Sin comprobar:** 500/222, partida completa, cómo suena, «Antigua» y B en la consola, y la palanca derecha con el táctil apagado.
+
+## Todo desde el VPK (00.14, 27-12-2026): la lógica ✅ en la consola; preparar sonido e imágenes, solo 🖥️
+Pedido del usuario: usar los archivos originales directamente, sin preparar nada en el PC. Sigue la guía 24 de VitaComun4Claude.
+| Parte | Estado |
+|---|---|
+| Sonido e imágenes | 🖥️ La Vita los prepara la primera vez (`src/prepara/`, `src/vita/primera_vez.cpp`). En Vita3K, con la copia de Steam tal cual: 6,6 s y resultado idéntico al del PC (865 imágenes y todas las cabeceras); después arranca hasta la portada. Usa 34 MiB como máximo (medido en PC). En la consola tardará más: sin medir |
+| Si falta un archivo o es de otra versión | 🖥️ Dice cuál y dónde copiarlo |
+| Lógica del juego | 🖥️ La Vita la lee de `Managed/*.dll` de la copia del usuario (`src/vm`, versión «máquina»). El VPK pesa 1,7 MB y no lleva código del juego. Detalle abajo |
+
+### La lógica, leída por la propia consola (27-12-2026) ✅ vista en la Vita (PCH-1010), solo combates del primer día
+Se compila con `bash tools/compila.sh vmvita` (`build/vita_vm/shogun.vpk`). La versión traducida sigue igual y se mantiene como referencia.
+| Comprobación | Resultado |
+|---|---|
+| Cálculos contra el juego original | 50 funciones, 3.120 casos: idénticos bit a bit |
+| Ensayo propio contra .NET (errores, listas, textos, avisos, corrutinas) | 40 casos con 7 valores: 280 de 280 iguales |
+| 4 partidas automáticas en PC (75 s cada una) contra la versión traducida | 120 fotos y todo el sonido idénticos |
+| Una partida en Vita3K contra la versión traducida | 6 fotos idénticas, 0 errores |
+| Si faltan las librerías | Lo dice en pantalla con el nombre del archivo |
+| Memoria | unos 24 MiB más que la traducida (montón 95-100 frente a 71-76 MiB en Vita3K); 12,2 MiB son las librerías |
+| Velocidad de la lógica | alrededor de un 50 % más lenta (Vita3K, medido con el PC: normalmente 1,4-3,4 ms frente a 0,9-2,2). `[CPU-bound]`. En la consola, abajo |
+
+Misma partida automática en la consola (PCH-1010, 333/222/111, de fábrica), con los datos ya preparados; medianas entre los segundos 7 y 53:
+| | Traducida (1 vez) | Máquina (la vuelta larga de 3) |
+|---|---|---|
+| FPS: mediana y peor tramo | 40 y 24 | 36 y 19 |
+| Lógica por cuadro | 6,2 ms | 10,0 ms |
+| Tirón más largo ya en juego | 1,2 s | 2,4 s (prepara funciones la primera vez) |
+| Portada lista / partida lista | 6,8 s / 18,5 s | 10,3 s / 24,5 s |
+| Montón del juego | 75 MiB | 100 MiB |
+| VRAM libre de vitaGL | 4,6 MiB | 4,5 MiB |
+| Sonido por cuadro | hasta 0,21 ms: cumple | hasta 0,22 ms: cumple; picos sueltos en combate de 1,6 a 9 ms |
+| Núcleos 0/1/2/3 | 41-71 / 3-4 / 6-7 / 14-25 % | 45-92 / 3-4 / 6-7 / 13-26 % |
+| Errores | 0 | 0 |
+
+`[CPU-bound]`: casi todo en el núcleo 0. Ninguna de las dos llega a 60 FPS.
+
+**Sin explicar:** la foto del cuadro 1200 es idéntica en las dos; la del 2400 muestra el mismo combate con la animación desfasada unos instantes. La máquina repetida tampoco coincide del todo consigo misma (0,01 %). En Vita3K y en PC sí son idénticas. No es el ritmo del sonido: en PC, con `RITMO=40`, las 120 fotos salen iguales.
+
+Falta: medirla a 500/222, el resto de menús, héroes y jefes con esta versión y, si no llega, pasar la lista de operaciones a código ARM.
+
+### Fallo corregido en el traductor (27-12-2026)
+Si una clase repite el nombre de un campo de su clase madre, la limpieza de memoria miraba dos veces uno y olvidaba el otro: podía borrar algo en uso. Afectaba a 29 clases (jefes, enemigos, tutoriales y letras). Lo descubrió la comparación con la máquina. Arreglado; 4 partidas idénticas antes y después. **La 00.13 y anteriores llevan el fallo**; no consta ningún cierre causado por él.
 
 ## Mapa y sonido (00.09, 25-12-2026) ✅ medido en la consola (PCH-1010)
 Mismo recorrido automático que la 00.08, relojes de fábrica (333/222/111), una partida por versión. 0 excepciones. A 500/222 sigue sin medirse. Nadie ha escuchado el sonido.
@@ -85,10 +127,10 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 | MODS con el aspecto del juego y abierto también desde el título y la pausa | ⬜ a medias: se abre con SELECT + START en cualquier momento, con aspecto propio |
 | MODS: trucos, ir a una zona, color de letra, ritmo (Automático / 60 / 45 / 30) | ⬜ |
 | Táctil en menús y combate; panel trasero si aporta | ⬜ tocar solo enseña información |
-| Dos VPK: el de jugar y el de pruebas (guía 29) | ⬜ hay uno solo, y lee `botones.txt`. El de pruebas necesita otro Title ID: preguntar antes |
-| Zip personal para otra Vita en cada versión (guía 25) | ⬜ |
-| Pantalla de carga con imagen elegida por el usuario, barra y versión del juego (guía 26) | ⬜ |
-| `docs/CHECKPOINT.md` para retomar el trabajo (guía 28) | ⬜ |
+| Dos VPK: el de jugar y el de pruebas (guía 29) | ✅ instalados en la consola con la 00.15 |
+| Zip personal para otra Vita en cada versión (guía 25) | 🖥️ `tools/zip_vita.py` |
+| Pantalla de carga con imagen elegida por el usuario, barra y versión del juego (guía 26) | ✅ 00.15 |
+| `docs/CHECKPOINT.md` para retomar el trabajo (guía 28) | hecho |
 | Recorrido de todas las salas con foto y medida, y pulsaciones al azar | ⬜ a medias: el jugador automático juega partidas en PC; falta recorrer todas las salas y `docs/SALAS.md` |
 | Imagen de controles para el README | ⬜ hay tabla, no imagen |
 | 60 FPS; medir a 500/222 y el total de RAM y VRAM | ⬜ 34-44 FPS con los relojes de fábrica |
@@ -153,6 +195,22 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 27-12-2026 | 00.11 (`2156ED09C754…A8ED4E`) | montón 71 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ controles adaptados: los tres repartos en PC y «Antigua» en un combate de Vita3K, sin errores; 2 partidas automáticas en PC idénticas a la 00.10 |
 | 27-12-2026 | 00.12 (`F22D297782F5…D467F1`) | montón 74 MiB (el total no se ha medido) | 91,5 MiB de vitaGL (el total no se ha medido) | 0,06-0,20 ms de media (máx. 0,98): cumple | 37-72 / 3-4 / 5-7 / 13-32 % en juego | 44 portada, 40 campamento, 40-41 mapa, 39-42 tienda, 34-42 combate `[GPU-bound]` | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): Opciones › Mando, MODS con las 4 letras de la consola, mapa, combate, Daisuke e Iwao; 0 excepciones; no llega a 60. L y R no respondían a las pulsaciones enviadas desde el PC (ver 00.13) |
 | 27-12-2026 | 00.13 (`9A6E97DD3EC6…8C2C90`) | como la 00.12 | como la 00.12 | sin medir aparte | sin medir aparte | 35-37 combate; 51 con los recortes de MODS | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010), con pulsaciones enviadas desde el PC: L y R mueven, tocar da información, girarse, atacar, SELECT abre el mapa. Falta una persona con la consola en la mano |
+| 27-12-2026 | 00.14 (`2E4A078D9B49…EE3A29`) | preparar los datos: 34 MiB en PC | sin medir | sin medir | sin medir | sin medir en la consola | no aplica | 🖥️ en Vita3K, con la copia de Steam tal cual: prepara los datos y llega a la portada; sin instalar en la consola |
+| 27-12-2026 | 00.14 recompilada con el arreglo del traductor (`C88082FD7700…482AED`) | montón 76 MiB en Vita3K | sin medir | sin medir en la consola | sin medir | sin medir en la consola | no aplica | 🖥️ una partida automática de 69 s en Vita3K, 0 errores; sin instalar |
+| 27-12-2026 | 00.14 «máquina» (`2FD14A3D5CB2…CD3130`) | montón 100 MiB en Vita3K | vitaGL deja 4,5 MiB libres | hasta 0,22 ms: cumple | 45-92 / 3-4 / 6-7 / 13-26 % | 36 combate | 333/222/111 (de fábrica) | ✅ combates del primer día en la Vita (PCH-1010), 0 errores; instalada |
+| 28-12-2026 | 00.15 «máquina» de jugar (`9C24418CF2EC…5655EA`) | montón 95-101 MiB (el total no se ha medido) | vitaGL libre 4,5 MiB | 0,11-0,16 ms de media (máx. 0,57): cumple | 49-73 / 3-4 / 6-7 / 14-15 % en combate | 31-41 combate; portada a los 7 s de encender la gráfica | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): primera preparación con los archivos de Steam (85-86 s, datos correctos), pantalla de carga, portada y una partida corta sin errores. Las cifras son de la penúltima compilación, que solo se diferencia en la pantalla de carga |
+| 28-12-2026 | 00.50 «máquina» de jugar (`15DBB868677B…5976C7`) | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | no aplica | 🖥️ es la última 00.15 con otro número de versión; arranca hasta la portada en Vita3K. Publicada como 0.5.0 |
 
 ## Cambios respecto al original
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».
+
+## Release pública: qué cumple de VitaComun4Claude (revisado el 27-12-2026)
+Publicada: `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
+| Regla | Estado |
+|---|---|
+| 30: solo herramientas, nada del juego | ✅ cumple. Con la versión máquina se podrá adjuntar un VPK de 1,7 MB |
+| 25: zip personal para otra Vita | 🖥️ `tools/zip_vita.py` lo hace (80 MiB); sin probar en otra Vita |
+| 29: dos VPK | ✅ desde la 00.15: de jugar (`SHGN00001`) y de pruebas (`SHGN00002`), mismo programa. El de jugar no mira los archivos de prueba (comprobado dejándolos puestos) |
+| 26: carga con imagen y versión | ✅ desde la 00.15, en todos los arranques (el aviso de otra versión, solo 🖥️); la versión se lee de los archivos y, si no vale, dice cuál es. La pantalla inicial de volumen e idioma no aplica: el juego de PC no abre con un menú de configuración |
+| 28: `docs/CHECKPOINT.md` | hecho |
+| Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). La carga, ✅ vista en la consola; icono, portada y LiveArea instalados sin error pero sin ver |

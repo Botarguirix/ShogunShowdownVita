@@ -14,6 +14,9 @@ using Tramo = V_System_ReadOnlySpan_1_char;
 static std::string deTramo(const Tramo &t) { std::string s; const uint16_t *p = *(uint16_t *const *)&t; for (int i = 0; i < t.f__length; i++) s += p[i] < 128 ? (char)p[i] : '?'; return s; }
 
 // ---- clases de lista que la logica no nombro por adelantado ----
+#ifdef MAQUINA
+Clase *claseLista(Clase *e) { return vm::claseLista(e); }
+#else
 extern Clase *const clases_todas[];
 Clase *claseLista(Clase *e) {
     static std::map<Clase *, Clase *> m;
@@ -25,6 +28,7 @@ Clase *claseLista(Clase *e) {
     if (!(e->flags & 4)) anota("SIN HACER: lista de %s sin preparar por el traductor", e->nombre);
     return m[e] = k;
 }
+#endif
 
 // ---- numeros ----
 static std::string conMiles(std::string s) { size_t p = s.find('.'); if (p == std::string::npos) p = s.size(); size_t i = s[0] == '-'; while (p > i + 3) { p -= 3; s.insert(p, ","); } return s; }
@@ -234,8 +238,12 @@ void n_System_IO_File_Delete(Obj *r) { remove(texto_de(nn(r)).c_str()); }
 void n_System_IO_File_Copy(Obj *a, Obj *b, uint8_t) { std::string p = texto_de(nn(a)); int64_t t = tamArchivo(p); std::vector<uint8_t> v; if (t < 0 || (t && !leeTrozo(p, 0, (size_t)t, v))) lanza(E_OPERACION, "no se pudo copiar"); escribeA(texto_de(nn(b)), v.data(), v.size()); }
 
 // ---- JsonUtility ----
+#ifdef MAQUINA
+static const ClaseSer *ser(Clase *k) { return vm::ser(k); }
+#else
 extern const ClaseSer json_clases[];
 static const ClaseSer *ser(Clase *k) { for (const ClaseSer *c = json_clases; c->k; c++) if (c->k == k) return c; return nullptr; }
+#endif
 static void escTexto(Obj *o, std::string &s) {
     s += '"';
     for (char c : texto_de(o)) { if (c == '"' || c == '\\') { s += '\\'; s += c; } else if (c == '\n') s += "\\n"; else if (c == '\r') s += "\\r"; else if (c == '\t') s += "\\t"; else if ((uint8_t)c < 32) { char b[8]; snprintf(b, 8, "\\u%04x", c); s += b; } else s += c; }
@@ -250,7 +258,7 @@ static void escValor(int t, Clase *k, const char *p, std::string &s) {
         case 3: snprintf(b, 40, "%" PRId64, *(int64_t *)p); s += b; break;
         case 4: case 5: { snprintf(b, 40, "%.17g", t == 4 ? *(float *)p : *(double *)p); s += b; if (!strpbrk(b, ".en")) s += ".0"; break; }
         case 6: escTexto(*(Obj **)p, s); break;
-        case 7: { Obj *o = *(Obj **)p; if (o) escObj(k, (char *)o, s); else { Obj *x = nuevo(k); if (k->ctor) k->ctor(x); escObj(k, (char *)x, s); } break; }
+        case 7: { Obj *o = *(Obj **)p; if (o) escObj(k, (char *)o, s); else { Obj *x = nuevo(k); construye(k, x); escObj(k, (char *)x, s); } break; }
         case 8: escObj(k, p, s); break;
     }
 }
@@ -301,7 +309,7 @@ static void leeValor(Json &j, int t, Clase *k, char *p) {
     j.sp();
     if (j.p < j.f && *j.p == 'n') { j.palabra(); if (t >= 6 && t < 8) *(Obj **)p = nullptr; return; }
     if (t == 6) { *(Obj **)p = cad(j.texto()); return; }
-    if (t == 7) { Obj *o = *(Obj **)p; if (!o) { *(Obj **)p = o = nuevo(k); if (k->ctor) k->ctor(o); } leeObj(j, k, (char *)o); return; }
+    if (t == 7) { Obj *o = *(Obj **)p; if (!o) { *(Obj **)p = o = nuevo(k); construye(k, o); } leeObj(j, k, (char *)o); return; }
     if (t == 8) { leeObj(j, k, p); return; }
     if (j.p < j.f && strchr("{[\"", *j.p)) { j.salta(); return; }  // tipo distinto del esperado: se conserva lo que habia
     std::string s = j.palabra();
@@ -336,7 +344,7 @@ static void leeObj(Json &j, Clase *k, char *base) {
 Obj *n_UnityEngine_JsonUtility_ToJsonInternal(Obj *o, uint8_t) { std::string s; if (!ser(nn(o)->k)) anota("SIN HACER: ToJson de %s", o->k->nombre); escObj(o->k, (char *)o, s); return cad(s); }
 Obj *n_UnityEngine_JsonUtility_FromJsonInternal(Obj *t, Obj *o, Obj *tipo) {
     std::string s = texto_de(t); Json j{s.data(), s.data() + s.size()};
-    if (!o) { Clase *k = deTipo(tipo); o = nuevo(k); if (k->ctor) k->ctor(o); }
+    if (!o) { Clase *k = deTipo(tipo); o = nuevo(k); construye(k, o); }
     leeObj(j, o->k, (char *)o);
     if (j.mal) lanza(E_ARGUMENTO, "JSON parse error");
     return o;
@@ -384,4 +392,8 @@ uint8_t n_System_String_Equals__string_string_StringComparison(Obj *a, Obj *b, i
 int32_t n_System_String_Compare__string_string_StringComparison(Obj *a, Obj *b, int32_t r) { return comparaTexto(a, b, r); }
 int32_t n_System_String_Compare__string_string_bool(Obj *a, Obj *b, uint8_t sin) { return comparaTexto(a, b, sin ? 5 : 4); }
 V_System_TimeSpan n_System_Text_RegularExpressions_Regex_InitDefaultMatchTimeout() { V_System_TimeSpan t{}; t.f__ticks = -10000; return t; }  // sin limite
+#ifdef MAQUINA
+void n_System_Threading_Timeout__cctor() { *(int64_t *)vm::campoClase("System.Threading.Timeout", "InfiniteTimeSpan") = -10000; }
+#else
 void n_System_Threading_Timeout__cctor() { E_System_Threading_Timeout.f_InfiniteTimeSpan_6735.f__ticks = -10000; }
+#endif

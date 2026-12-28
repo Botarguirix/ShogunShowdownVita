@@ -254,7 +254,7 @@ class Traductor:
         self.struct(t)
         r = []
         while t:
-            r += self.structs[t][1]
+            r += self.structs[t][1] if self.structs[t][2] else ['O_%s::%s' % (self.nt(t), x) for x in self.structs[t][1]]   # la hija puede repetir un nombre de la madre
             t = self.padre(t) if not self.structs[t][2] else None
             if t:
                 self.struct(t)

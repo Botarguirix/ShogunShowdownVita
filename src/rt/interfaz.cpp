@@ -14,6 +14,9 @@ bool motorSalir;
 constexpr float kAn = 960, kAl = 540;
 
 // ---- metodos buscados por nombre ----
+#ifdef MAQUINA
+const Nombrado *buscaNombrado(Clase *k, const std::string &n) { return vm::buscaNombrado(k, n); }
+#else
 extern const Nombrado nombrados[];
 const Nombrado *buscaNombrado(Clase *k, const std::string &n) {
     static std::unordered_map<Clase *, std::vector<const Nombrado *>> de;
@@ -21,6 +24,7 @@ const Nombrado *buscaNombrado(Clase *k, const std::string &n) {
     for (; k; k = k->padre) { auto it = de.find(k); if (it != de.end()) for (auto *m : it->second) if (n == m->nombre) return m; }
     return nullptr;
 }
+#endif
 void mandaNombre(Nodo *w, const std::string &s, Obj *a);
 iptr n_Vita_Metodos_Busca(Obj *o, Obj *n) {
     std::string s = texto_de(n);
@@ -31,9 +35,9 @@ iptr n_Vita_Metodos_Busca(Obj *o, Obj *n) {
     if (!m && d.insert(s).second) anota("SIN HACER: evento %s.%s", o->k->nombre, s.c_str());
     return (iptr)m;
 }
-void n_Vita_Metodos_Llama(iptr f, Obj *o, Obj *a) { ((const Nombrado *)f)->f(o, a); }
+void n_Vita_Metodos_Llama(iptr f, Obj *o, Obj *a) { llamaNombrado((const Nombrado *)f, o, a); }
 void mandaNombre(Nodo *w, const std::string &s, Obj *a) {
-    for (size_t i = 0; i < w->comps.size(); i++) if (w->comps[i]->clase == 114 && w->comps[i]->man && !w->comps[i]->rota) if (auto *m = buscaNombrado(((Obj *)w->comps[i]->man)->k, s)) m->f((Obj *)w->comps[i]->man, a);
+    for (size_t i = 0; i < w->comps.size(); i++) if (w->comps[i]->clase == 114 && w->comps[i]->man && !w->comps[i]->rota) if (auto *m = buscaNombrado(((Obj *)w->comps[i]->man)->k, s)) llamaNombrado(m, (Obj *)w->comps[i]->man, a);
 }
 void n_UnityEngine_Component_SendMessage(Obj *o, Obj *n, Obj *a, int32_t) { mandaNombre(comp(o)->nodo, texto_de(n), a); }
 void n_UnityEngine_GameObject_SendMessage(Obj *o, Obj *n, Obj *a, int32_t) { mandaNombre(nodo(o), texto_de(n), a); }
@@ -119,7 +123,7 @@ void n_UnityEngine_RectTransform_set_pivot_Injected(Obj *o, iptr v) { ponAncla(o
 void n_UnityEngine_RectTransform_get_rect_Injected(Obj *o, iptr r) { Sitio *s = sitio(o); v4(r) = {-s->piv[0] * s->tam[0], -s->piv[1] * s->tam[1], s->tam[0], s->tam[1]}; }
 void n_UnityEngine_RectTransformUtility_PixelAdjustRect_Injected(Obj *o, Obj *, iptr r) { n_UnityEngine_RectTransform_get_rect_Injected(o, r); }
 struct Margen { int32_t l, r, t, b; };
-static Margen &margen(Obj *o) { return *(Margen *)((O_UnityEngine_RectOffset *)nn(o))->f_m_Ptr; }
+static Margen &margen(Obj *o) { return *(Margen *)CAMPO(iptr, UnityEngine_RectOffset, "UnityEngine.RectOffset", m_Ptr, nn(o)); }
 iptr n_UnityEngine_RectOffset_InternalCreate() { return (iptr) new Margen{}; }
 int32_t n_UnityEngine_RectOffset_get_left(Obj *o) { return margen(o).l; }
 int32_t n_UnityEngine_RectOffset_get_right(Obj *o) { return margen(o).r; }
@@ -127,7 +131,7 @@ int32_t n_UnityEngine_RectOffset_get_top(Obj *o) { return margen(o).t; }
 int32_t n_UnityEngine_RectOffset_get_bottom(Obj *o) { return margen(o).b; }
 int32_t n_UnityEngine_RectOffset_get_horizontal(Obj *o) { return margen(o).l + margen(o).r; }
 int32_t n_UnityEngine_RectOffset_get_vertical(Obj *o) { return margen(o).t + margen(o).b; }
-Obj *Des::margen(Clase *k) { Obj *o = nuevo(k); Margen *m = new Margen; m->l = i32(); m->r = i32(); m->t = i32(); m->b = i32(); ((O_UnityEngine_RectOffset *)o)->f_m_Ptr = (iptr)m; return o; }
+Obj *Des::margen(Clase *k) { Obj *o = nuevo(k); Margen *m = new Margen; m->l = i32(); m->r = i32(); m->t = i32(); m->b = i32(); CAMPO(iptr, UnityEngine_RectOffset, "UnityEngine.RectOffset", m_Ptr, o) = (iptr)m; return o; }
 
 // ---- lienzos ----
 static Lienzo *lien(Obj *o) { return (Lienzo *)comp(o); }
@@ -287,7 +291,6 @@ Obj *n_UnityEngine_Application_get_version() { return cad_de("1.0.2.1"); }
 Obj *n_UnityEngine_Application_get_persistentDataPath() { return cad_de(motorPartida.c_str()); }
 
 // ---- buscar componentes ----
-extern Clase *const clases_todas[];
 static void enNodo(Nodo *n, Clase *k, std::vector<Obj *> &v) { for (size_t i = 0; i < n->comps.size(); i++) if (!n->comps[i]->rota) { Obj *o = man(n->comps[i].get()); if (es(o, k)) v.push_back(o); } }
 // Como Unity (comprobado en UnityPlayer.dll): el primero se mira siempre; en los hijos cuenta su propio interruptor, no el de sus padres.
 static void enHijos(Nodo *n, Clase *k, bool apagados, std::vector<Obj *> &v) { if (n->rota) return; enNodo(n, k, v); for (Sitio *h : n->sitio->hijos) if (apagados || h->nodo->activo) enHijos(h->nodo, k, apagados, v); }
@@ -400,7 +403,7 @@ void n_UnityEngine_UISystemProfilerApi_AddMarker(Obj *, Obj *) {}
 void n_UnityEngine_UISystemProfilerApi_BeginSample(int32_t) {}
 void n_UnityEngine_UISystemProfilerApi_EndSample(int32_t) {}
 iptr n_Unity_Profiling_LowLevel_Unsafe_ProfilerUnsafeUtility_CreateMarker(Obj *, uint16_t, uint16_t, int32_t) { return 0; }
-void n_UnityEngine_DebugLogHandler_Internal_LogException(Obj *e, Obj *) { anota("JUEGO: excepcion %s: %s", e ? e->k->nombre : "?", e ? texto_de(((O_System_Exception *)e)->f__message).c_str() : ""); }
+void n_UnityEngine_DebugLogHandler_Internal_LogException(Obj *e, Obj *) { anota("JUEGO: excepcion %s: %s", e ? e->k->nombre : "?", e ? texto_de(CAMPO(Obj *, System_Exception, "System.Exception", _message, e)).c_str() : ""); }
 // Sin Steam: el juego sigue su camino normal de "no conectado".
 uint8_t n_Steamworks_SteamAPI_Init() { return 0; }
 uint8_t n_Steamworks_SteamAPI_RestartAppIfNecessary(V_Steamworks_AppId_t) { return 0; }

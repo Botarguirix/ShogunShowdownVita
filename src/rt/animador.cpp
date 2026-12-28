@@ -22,10 +22,10 @@ static float *campoGuion(Guion *g, uint32_t p) {
     static Clase *kGraf = claseUnity("Graphic"), *kLuz = claseUnity("Light2D"), *kVol = claseUnity("Volume");
     static const uint32_t f[4] = {C("m_fontColor.r"), C("m_fontColor.g"), C("m_fontColor.b"), C("m_fontColor.a")};
     int i = p == kR ? 0 : p == kG ? 1 : p == kB ? 2 : p == kA ? 3 : -1;
-    if (i >= 0 && es(o, kGraf)) return (float *)&((O_UnityEngine_UI_Graphic *)o)->f_m_Color + i;
-    for (int k = 0; k < 4; k++) if (p == f[k] && es(o, &K_TMPro_TMP_Text)) return (float *)&((O_TMPro_TMP_Text *)o)->f_m_fontColor + k;
-    if (es(o, kLuz) && p == C("m_Intensity")) return &((O_UnityEngine_Rendering_Universal_Light2D *)o)->f_m_Intensity;
-    if (es(o, kVol) && p == C("weight")) return &((O_UnityEngine_Rendering_Volume *)o)->f_weight;
+    if (i >= 0 && es(o, kGraf)) return &CAMPO(float, UnityEngine_UI_Graphic, "UnityEngine.UI.Graphic", m_Color, o) + i;
+    for (int k = 0; k < 4; k++) if (p == f[k] && es(o, &K_TMPro_TMP_Text)) return &CAMPO(float, TMPro_TMP_Text, "TMPro.TMP_Text", m_fontColor, o) + k;
+    if (es(o, kLuz) && p == C("m_Intensity")) return &CAMPO(float, UnityEngine_Rendering_Universal_Light2D, "UnityEngine.Rendering.Universal.Light2D", m_Intensity, o);
+    if (es(o, kVol) && p == C("weight")) return &CAMPO(float, UnityEngine_Rendering_Volume, "UnityEngine.Rendering.Volume", weight, o);
     return nullptr;
 }
 static float *campo(const Pista &p) {  // numeros que se leen y escriben tal cual

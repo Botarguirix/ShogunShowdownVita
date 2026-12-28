@@ -11,13 +11,14 @@ void juntaLuces(Pintura &p) {
     if (!kLuz) return;
     for (Guion *g : W->guiones) {
         if (g->k != kLuz || g->rota || !g->man || !g->enc || !g->nodo->visible) continue;
-        auto *l = (O_UnityEngine_Rendering_Universal_Light2D *)g->man;
-        Luz z{}; z.tipo = l->f_m_LightType; z.id = g->id; memcpy(z.col, &l->f_m_Color, 12); z.fuerza = l->f_m_Intensity; z.volumen = mods.aire && l->f_m_LightVolumeIntensityEnabled ? l->f_m_LightVolumeIntensity : 0;
-        z.dentro = l->f_m_PointLightInnerRadius; z.fuera = l->f_m_PointLightOuterRadius; z.borde = l->f_m_ShapeLightFalloffSize; z.caida = l->f_m_FalloffIntensity; z.nodo = g->nodo;
-        if (l->f_m_LightCookieSprite && ob(l->f_m_LightCookieSprite)->f_m_CachedPtr) z.img = (Imagen *)cosa(l->f_m_LightCookieSprite);
-        if (Arr *a = (Arr *)l->f_m_ShapePath) { auto &r = rutas[g->id]; if (r.first != a) { r.first = a; r.second.clear(); const float *f = (float *)a->d(); for (int i = 0; i < a->n; i++) { r.second.push_back(f[i * 3]); r.second.push_back(f[i * 3 + 1]); } } z.ruta = &r.second; }
+        Obj *l = (Obj *)g->man;
+#define LUZ(t, c) CAMPO(t, UnityEngine_Rendering_Universal_Light2D, "UnityEngine.Rendering.Universal.Light2D", c, l)
+        Luz z{}; z.tipo = LUZ(int32_t, m_LightType); z.id = g->id; memcpy(z.col, &LUZ(float, m_Color), 12); z.fuerza = LUZ(float, m_Intensity); z.volumen = mods.aire && LUZ(uint8_t, m_LightVolumeIntensityEnabled) ? LUZ(float, m_LightVolumeIntensity) : 0;
+        z.dentro = LUZ(float, m_PointLightInnerRadius); z.fuera = LUZ(float, m_PointLightOuterRadius); z.borde = LUZ(float, m_ShapeLightFalloffSize); z.caida = LUZ(float, m_FalloffIntensity); z.nodo = g->nodo;
+        if (LUZ(Obj *, m_LightCookieSprite) && ob(LUZ(Obj *, m_LightCookieSprite))->f_m_CachedPtr) z.img = (Imagen *)cosa(LUZ(Obj *, m_LightCookieSprite));
+        if (Arr *a = (Arr *)LUZ(Obj *, m_ShapePath)) { auto &r = rutas[g->id]; if (r.first != a) { r.first = a; r.second.clear(); const float *f = (float *)a->d(); for (int i = 0; i < a->n; i++) { r.second.push_back(f[i * 3]); r.second.push_back(f[i * 3 + 1]); } } z.ruta = &r.second; }
         z.arriba = -(1 << 30);
-        if (Arr *a = (Arr *)l->f_m_ApplyToSortingLayers) for (int i = 0; i < a->n; i++) { z.capas.push_back(W->ordenDeCapa(((int32_t *)a->d())[i])); z.arriba = std::max(z.arriba, z.capas.back()); }
+        if (Arr *a = (Arr *)LUZ(Obj *, m_ApplyToSortingLayers)) for (int i = 0; i < a->n; i++) { z.capas.push_back(W->ordenDeCapa(((int32_t *)a->d())[i])); z.arriba = std::max(z.arriba, z.capas.back()); }
         p.luz.push_back(std::move(z));
     }
 }
@@ -49,10 +50,10 @@ static const std::vector<Ajuste> &perfil(Guion *g) {
 static Efectos mezclaEfectos(uint32_t capas) {
     static Clase *kVol = claseUnity("Volume");
     Efectos e; std::vector<std::pair<float, Guion *>> v;
-    for (Guion *g : W->guiones) if (g->k == kVol && kVol && !g->rota && g->man && g->enc && g->nodo->visible && capas >> g->nodo->capa & 1) v.push_back({((O_UnityEngine_Rendering_Volume *)g->man)->f_priority, g});
+    for (Guion *g : W->guiones) if (g->k == kVol && kVol && !g->rota && g->man && g->enc && g->nodo->visible && capas >> g->nodo->capa & 1) v.push_back({CAMPO(float, UnityEngine_Rendering_Volume, "UnityEngine.Rendering.Volume", priority, g->man), g});
     std::stable_sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.first < b.first; });
     for (auto &x : v) {
-        float w = std::min(1.f, ((O_UnityEngine_Rendering_Volume *)x.second->man)->f_weight); if (w <= 0) continue;
+        float w = std::min(1.f, CAMPO(float, UnityEngine_Rendering_Volume, "UnityEngine.Rendering.Volume", weight, x.second->man)); if (w <= 0) continue;
         for (const Ajuste &a : perfil(x.second)) {
             float *d[] = {&e.umbral, &e.brillo, &e.reparto, &e.expo, &e.contraste, e.filtro, &e.tono, &e.satura, e.vColor, &e.vFuerza, &e.vSuave, &e.cromo, &e.grano};
             for (int i = 0; i < (a.que == 5 || a.que == 8 ? 3 : 1); i++) d[a.que][i] += (a.v[i] - d[a.que][i]) * w;

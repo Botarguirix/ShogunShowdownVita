@@ -7,21 +7,39 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 set(VITA_APP_NAME "Shogun Showdown")
 set(VITA_TITLEID "SHGN00001")
-set(VITA_VERSION "00.13")
+set(VITA_VERSION "00.50")
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
-# Logica del juego traducida (tools/compila.sh la genera); es privada y nunca se publica.
-file(GLOB GEN CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/build/gen/*.cpp)
+# MAQUINA=ON: la consola lee la logica de las librerias del usuario (src/vm) y el VPK no lleva nada del juego.
+# MAQUINA=OFF: logica traducida (tools/compila.sh la genera); es privada y nunca se publica.
+option(MAQUINA "Leer la logica en la consola" OFF)
+if(MAQUINA)
+  file(GLOB GEN CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/vm/*.cpp ${CMAKE_SOURCE_DIR}/build/vm/nativas.cpp)
+  list(FILTER GEN EXCLUDE REGEX "prueba_vm")
+else()
+  file(GLOB GEN CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/build/gen/*.cpp)
+endif()
 if(NOT GEN)
   message(FATAL_ERROR "Falta build/gen: usar tools/compila.sh vita")
 endif()
-file(GLOB SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/unity/*.cpp ${CMAKE_SOURCE_DIR}/src/rt/*.cpp ${CMAKE_SOURCE_DIR}/src/audio/*.cpp ${CMAKE_SOURCE_DIR}/src/dibujo/*.cpp ${CMAKE_SOURCE_DIR}/src/mods/*.cpp ${CMAKE_SOURCE_DIR}/src/vita/*.cpp)
+file(GLOB SRC CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/unity/*.cpp ${CMAKE_SOURCE_DIR}/src/rt/*.cpp ${CMAKE_SOURCE_DIR}/src/audio/*.cpp ${CMAKE_SOURCE_DIR}/src/dibujo/*.cpp ${CMAKE_SOURCE_DIR}/src/mods/*.cpp ${CMAKE_SOURCE_DIR}/src/prepara/*.cpp ${CMAKE_SOURCE_DIR}/src/vita/*.cpp)
 add_executable(shogun ${SRC} ${GEN})
-set_source_files_properties(${GEN} PROPERTIES COMPILE_OPTIONS "-w")
 set_source_files_properties(${CMAKE_SOURCE_DIR}/src/audio/cuentas.cpp PROPERTIES COMPILE_OPTIONS "-O3;-funsafe-math-optimizations")
-target_include_directories(shogun PRIVATE src build/gen)
+if(MAQUINA)
+  target_compile_definitions(shogun PRIVATE MAQUINA)
+  target_compile_options(shogun PRIVATE -ffile-prefix-map=${CMAKE_SOURCE_DIR}/=)  # sin rutas de este PC dentro del programa
+  target_include_directories(shogun PRIVATE src/vm src)
+else()
+  set_source_files_properties(${GEN} PROPERTIES COMPILE_OPTIONS "-w")
+  target_include_directories(shogun PRIVATE src build/gen)
+endif()
+set_source_files_properties(${CMAKE_SOURCE_DIR}/src/vita/primera_vez.cpp ${CMAKE_SOURCE_DIR}/src/vita/main_vita.cpp PROPERTIES COMPILE_DEFINITIONS "VERSION_PORT=${VITA_VERSION}")
 target_compile_options(shogun PRIVATE -O2 -Wall -Wextra -Wno-psabi -Wno-invalid-offsetof -fwrapv -fno-strict-aliasing -ffp-contract=off
   -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections)
 target_link_options(shogun PRIVATE -Wl,--gc-sections)
+# vita-elf-create se cae (0xC0000374) si el codigo acaba pegado a un limite de 64 KB: se le deja siempre un hueco.
+if(MAQUINA)
+  target_link_options(shogun PRIVATE -Wl,--defsym=__sce_headroom=0x2000)
+endif()
 target_link_libraries(shogun vitaGL vitashark SceShaccCgExt mathneon taihen_stub SceShaccCg_stub SceKernelDmacMgr_stub
   SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceSysmodule_stub SceAppMgr_stub SceAppUtil_stub SceCtrl_stub SceTouch_stub ScePvf_stub ScePower_stub SceAudio_stub vorbis ogg z SceLibKernel_stub pthread m c)
 vita_create_self(eboot.bin shogun UNSAFE)
@@ -32,10 +50,39 @@ foreach(f ${LETRAS})
   file(RELATIVE_PATH r ${CMAKE_SOURCE_DIR}/recursos ${f})
   list(APPEND PON FILE ${f} ${r})
 endforeach()
-vita_create_vpk(shogun.vpk ${VITA_TITLEID} eboot.bin VERSION ${VITA_VERSION} NAME ${VITA_APP_NAME}
-  ${PON}
-  FILE ${CMAKE_SOURCE_DIR}/sce_sys/icon0.png sce_sys/icon0.png
-  FILE ${CMAKE_SOURCE_DIR}/sce_sys/pic0.png sce_sys/pic0.png
-  FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
-  FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
-  FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml)
+if(MAQUINA)  # nuestros sustitutos en C# (src/cs); no llevan codigo del juego
+  file(GLOB LIBS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/build/cs/*.dll)
+  foreach(f ${LIBS})
+    get_filename_component(n ${f} NAME)
+    list(APPEND PON FILE ${f} logica/${n})
+  endforeach()
+endif()
+list(APPEND PON FILE ${CMAKE_SOURCE_DIR}/recursos/carga.pal carga.pal)
+file(WRITE ${CMAKE_BINARY_DIR}/pruebas.txt "VPK de pruebas\n")
+# Dos VPK con el mismo eboot.bin: el de jugar no mira ningun archivo de prueba; el de pruebas lleva la marca pruebas.txt.
+# vita_create_vpk va sumando opciones de una llamada a otra: hay que vaciarlas.
+set(PACK0 ${VITA_PACK_VPK_FLAGS})
+set(SFO0 ${VITA_MKSFOEX_FLAGS})
+foreach(V jugar pruebas)
+  set(VITA_PACK_VPK_FLAGS ${PACK0})
+  set(VITA_MKSFOEX_FLAGS ${SFO0})
+  set(resources)
+  if(V STREQUAL jugar)
+    set(SAL shogun.vpk)
+    set(IDENT ${VITA_TITLEID})
+    set(NOMBRE "${VITA_APP_NAME}")
+    set(MARCA "")
+  else()
+    set(SAL shogun_pruebas.vpk)
+    set(IDENT SHGN00002)
+    set(NOMBRE "Shogun PRUEBAS")
+    set(MARCA FILE ${CMAKE_BINARY_DIR}/pruebas.txt pruebas.txt)
+  endif()
+  vita_create_vpk(${SAL} ${IDENT} eboot.bin VERSION ${VITA_VERSION} NAME ${NOMBRE}
+    ${PON} ${MARCA}
+    FILE ${CMAKE_SOURCE_DIR}/sce_sys/icon0.png sce_sys/icon0.png
+    FILE ${CMAKE_SOURCE_DIR}/sce_sys/pic0.png sce_sys/pic0.png
+    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
+    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
+    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml)
+endforeach()

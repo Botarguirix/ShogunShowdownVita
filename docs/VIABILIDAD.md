@@ -54,6 +54,18 @@ Las 206 huellas están en `work/sha256_steam_20620547.txt` (local).
 | Riesgo principal | Imitar bien las piezas de Unity | Lo mismo, más la CPU | Tiempo y errores de reglas |
 
 **Recomendada: A.** B queda como posible añadido para publicar, porque usa el mismo motor.
+**Revisión del 27-12-2026: ¿un solo VPK sin PC? Parece posible, sin demostrar.** El VPK llevaría solo el motor, y la propia Vita leería `Managed/*.dll` de la copia del usuario.
+| Medida (en PC 🖥️) | Resultado | Qué significa |
+|---|---|---|
+| Parte del tiempo de lógica que es código del juego | 11 % (1.224 muestras, 6 partidas) | El resto es el motor, que ya va compilado y no se frena |
+| Lógica con código sin optimizar, como el que haría la Vita | +23 % (mediana del cuadro), partida idéntica | Convertir a código nativo en la consola saldría barato |
+| Tamaño para Vita | 3,2 MiB optimizado, 5,5 MiB sin optimizar | Cabe |
+| Traductor actual en Python | 24 s y 282 MiB en PC | Así no cabe en la Vita: hay que rehacerlo en C++ y gastar menos memoria |
+
+**Hecho el 27-12-2026 (pasos 1 y 2):** la máquina juega idéntico a la versión traducida en PC y en Vita3K; cifras en [ROADMAP.md](ROADMAP.md). Falta medir en la consola.
+
+Ruta propuesta: 1) traductor en C++ que deja una lista de operaciones compacta en el primer arranque; 2) ejecutarla con un intérprete y exigir partidas idénticas a las de ahora en PC; 3) medir en la Vita; 4) si no llega, pasar esa lista a código ARM. Riesgos: la cantidad de trabajo, la memoria al traducir y que el procesador de la Vita se frene más que el del PC.
+
 Ejecutar el Unity original no es posible: Unity 2021 no tiene versión para Vita y el programa es para PC de 64 bits.
 La opción de usar el Mono de Sony (VitaMonoLoader) se descarta: es de la época de Unity 2018, está sin terminar y necesita archivos de Sony/Unity que no se pueden repartir.
 

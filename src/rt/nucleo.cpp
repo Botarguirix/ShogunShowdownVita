@@ -8,8 +8,12 @@
 
 #include "tipos.h"
 
+#ifdef MAQUINA
+namespace vm { void llamaCctor(void *f); void marcaEstaticos(); void completa(Clase *k); void **vacio(); void iniciaVM(); }
+#else
 extern const uint16_t lit_texto[]; extern const uint32_t lit_pos[];
 extern const Raices raices[]; extern const int raices_n;
+#endif
 Obj *crea_exc(int c, Obj *m);
 
 static_assert(offsetof(O_System_String, f__firstChar) == offsetof(Cad, c), "disposicion de textos");
@@ -95,6 +99,11 @@ std::string texto_de(Obj *o) {
     }
     return s;
 }
+#ifdef MAQUINA
+namespace vm { Obj *cadFijaDe(const uint16_t *s, int n) { Cad *c = (Cad *)cadCon(n, true); memcpy(c->c, s, n * 2); return c; } }
+void iniTextos() { vm::iniciaVM(); *vm::vacio() = cadCon(0, true); }
+void ini_clase(Clase *k) { k->ini = 1; if (k->cctor) vm::llamaCctor((void *)k->cctor); }
+#else
 Obj *literal(int i) {
     const uint16_t *p = lit_texto + lit_pos[i];
     int n = p[0] | p[1] << 16;
@@ -103,9 +112,10 @@ Obj *literal(int i) {
     return lit_obj[i] = c;
 }
 void iniTextos() { E_System_String.f_Empty_4080 = cadCon(0, true); }  // string.Empty: en .NET lo pone la maquina virtual, no el codigo
+void ini_clase(Clase *k) { k->ini = 1; if (k->cctor) k->cctor(); }
+#endif
 
 // ---- tipos ----
-void ini_clase(Clase *k) { k->ini = 1; if (k->cctor) k->cctor(); }
 static bool varia(Clase *x, Clase *a);
 void *const *itf(Clase *k, Clase *i) {
     static struct { Clase *k, *i; void *const *t; } memo[256];
@@ -127,6 +137,9 @@ bool asignable(Clase *de, Clase *a) {
     if (de == a) return true;
     if (a->flags & 8 && de->flags & 8) return de->elem == a->elem || (!(de->elem->flags & 1) && !(a->elem->flags & 1) && asignable(de->elem, a->elem));
     if (!(a->flags & 2)) { for (Clase *k = de->padre; k; k = k->padre) if (k == a) return true; return a == &K_System_Object; }
+#ifdef MAQUINA
+    vm::completa(de);
+#endif
     for (int i = 0; i < de->nitf; i++) if (de->itf[i].k == a) return true;
     if (!a->nargs) return false;
     if (varia(de, a)) return true;
@@ -177,7 +190,11 @@ bool barreMemoria(size_t n) {
 // Marca lo que sigue en uso y empieza a tirar el resto (todo de golpe solo si se pide).
 void limpia(void (*raicesMotor)(), bool entera) {
     barreMemoria(~(size_t)0);
+#ifdef MAQUINA
+    vm::marcaEstaticos();
+#else
     for (int i = 0; i < raices_n; i++) for (int j = 0; j < raices[i].n; j++) marca(*(Obj **)((char *)raices[i].base + raices[i].refs[j]));
+#endif
     marca(exc_act);
     raicesMotor();
     while (!pila.empty()) {

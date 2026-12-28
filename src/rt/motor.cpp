@@ -9,8 +9,10 @@
 #include "mods/mods.h"
 #include "unity/polvo.h"
 
+#ifndef MAQUINA
 extern Clase *const clases_guion[];
 extern Clase *const clases_todas[];
+#endif
 Mundo *W;
 double motorAhora;
 float motorPaso;
@@ -25,19 +27,29 @@ long long motorHoraFija = 0;
 time_t hora() { return motorHoraFija ? (time_t)motorHoraFija : time(nullptr); }
 
 // ---- parejas entre el motor y la logica ----
+#ifdef MAQUINA
+Clase *claseUnity(const char *n) { static std::map<std::string, Clase *> m; auto i = m.find(n); return i != m.end() ? i->second : m[n] = vm::claseUnity(n); }
+static bool esGuion(Clase *k) { return vm::esGuion(k); }
+#else
+static bool esGuion(Clase *k) { for (Clase *const *g = clases_guion; *g; g++) if (*g == k) return true; return false; }
 Clase *claseUnity(const char *n) {
     static std::map<std::string, Clase *> m;
     if (m.empty()) for (Clase *const *k = clases_todas; *k; k++) if (!strncmp((*k)->ns ? (*k)->ns : "", "UnityEngine", 11)) m[(*k)->nombre] = *k;
     auto it = m.find(n);
     return it == m.end() ? nullptr : it->second;
 }
+#endif
 static const struct { int id; const char *n; } kNombres[] = {{1, "GameObject"}, {4, "Transform"}, {20, "Camera"}, {23, "MeshRenderer"}, {28, "Texture2D"}, {33, "MeshFilter"},
     {50, "Rigidbody2D"}, {61, "BoxCollider2D"}, {81, "AudioListener"}, {82, "AudioSource"}, {95, "Animator"}, {198, "ParticleSystem"}, {199, "ParticleSystemRenderer"},
     {21, "Material"}, {43, "Mesh"}, {48, "Shader"}, {49, "TextAsset"}, {65, "BoxCollider"}, {74, "AnimationClip"}, {83, "AudioClip"}, {84, "RenderTexture"}, {96, "TrailRenderer"}, {128, "Font"},
     {241, "AudioMixer"}, {245, "AudioMixerSnapshot"}, {687078895, "SpriteAtlas"}, {212, "SpriteRenderer"}, {213, "Sprite"}, {222, "CanvasRenderer"}, {223, "Canvas"}, {224, "RectTransform"}, {225, "CanvasGroup"}};
 static Clase *claseGuion(const std::string &esp, const std::string &nom) {
     static std::map<std::string, Clase *> m;
+#ifdef MAQUINA
+    if (!m.count(esp + "." + nom)) m[esp + "." + nom] = vm::claseGuion(esp, nom);
+#else
     if (m.empty()) for (Clase *const *k = clases_guion; *k; k++) m[std::string((*k)->ns) + "." + (*k)->nombre] = *k;
+#endif
     auto it = m.find(esp + "." + nom);
     return it == m.end() ? nullptr : it->second;
 }
@@ -53,7 +65,7 @@ static void leeCola() {
         Des r{de->lector(s->esComp() ? ((Guion *)s)->datos : ((Suelto *)s)->datos), de};
         r.l.salta(12 + 4 + 12); r.l.cadena();
         Clase *k = ((Obj *)s->man)->k;
-        if (k->des) protege(k->nombre, [&] { k->des(s->man, r); });
+        if (guardable(k)) protege(k->nombre, [&] { leeDatos(k, s->man, r); });
         if (r.l.mal || r.l.p != r.l.fin) anota("AVISO datos de %s (%s): sobran %d bytes%s", k->nombre, s->nombre.c_str(), (int)(r.l.fin - r.l.p), r.l.mal ? " (mal leidos)" : "");
     }
     leyendo--;
@@ -63,7 +75,7 @@ static Obj *manSuelto(Suelto *s) {
     if (!k) { static std::map<std::string, bool> d; if (!d[s->guion]) { d[s->guion] = true; anota("datos aun sin traducir: %s", s->guion.c_str()); } return nullptr; }
     Obj *o = nuevo(k);
     ob(o)->f_m_CachedPtr = (iptr)(Cosa *)s; s->man = o;
-    if (k->ctor) protege(k->nombre, [&] { k->ctor(o); });
+    if (k->ctor) protege(k->nombre, [&] { construye(k, o); });
     cola.push_back(s);
     if (!leyendo) leeCola();
     return o;
@@ -102,12 +114,21 @@ Obj *Des::ref(Clase *k) {
 // ---- llamadas protegidas a la logica ----
 static void cuenta(Obj *e, const char *donde) {
     errores++;
-    if (errores <= 50) anota("EXCEPCION en %s: %s: %s", donde, e->k->nombre, texto_de(((O_System_Exception *)e)->f__message).c_str());
+    if (errores <= 50) anota("EXCEPCION en %s: %s: %s", donde, e->k->nombre, texto_de(CAMPO(Obj *, System_Exception, "System.Exception", _message, e)).c_str());
 }
 template <class F> CON_CAPTURA static bool protege(const char *donde, F f) {
     Marco x0;
+#ifdef MAQUINA
+    uint64_t *const base = vm::entra();
+#endif
     MARCO(0);
-    if (SJ(x0.jb)) { cima_exc = x0.prev; cuenta(exc_act, donde); exc_act = nullptr; return false; }
+    if (SJ(x0.jb)) {
+        cima_exc = x0.prev;
+#ifdef MAQUINA
+        vm::sale(base);
+#endif
+        cuenta(exc_act, donde); exc_act = nullptr; return false;
+    }
     f();
     cima_exc = x0.prev;
     return true;
@@ -126,13 +147,13 @@ static void avanzaCorr(Corrutina *c) {
     bool sigue = false;
     protege(c->it->k->nombre, [&] {
         void *const *t = itf(c->it->k, &K_System_Collections_IEnumerator);
-        sigue = ((uint8_t (*)(Obj *))t[0])(c->it) != 0;
-        if (sigue) v = ((Obj * (*)(Obj *)) t[1])(c->it);
+        sigue = logica<uint8_t>(t[0], c->it) != 0;
+        if (sigue) v = logica<Obj *>(t[1], c->it);
     });
     if (!sigue || c->g->rota) { c->fin = true; return; }
     if (!v) return;  // siguiente cuadro
     static Clase *kSeg = claseUnity("WaitForSeconds"), *kCor = claseUnity("Coroutine");
-    if (kSeg && es(v, kSeg)) c->hasta = ahora + ((O_UnityEngine_WaitForSeconds *)v)->f_m_Seconds;
+    if (kSeg && es(v, kSeg)) c->hasta = ahora + CAMPO(float, UnityEngine_WaitForSeconds, "UnityEngine.WaitForSeconds", m_Seconds, v);
     else if (kCor && es(v, kCor)) { for (Corrutina *o : corr) if (o->co == v && !o->fin) c->espera = o; }
     else if (es(v, &K_System_Collections_IEnumerator)) c->espera = lanzaCorr(c->g, v);
     else if (!strcmp(v->k->nombre, "WaitForEndOfFrame")) {}  // siguiente cuadro
@@ -142,7 +163,7 @@ static void avanzaCorr(Corrutina *c) {
 static Corrutina *lanzaCorr(Guion *g, Obj *it) {
     Corrutina *c = new Corrutina{g, it, nullptr, -1, nullptr, false};
     c->co = nuevo(&K_UnityEngine_Coroutine);
-    ((O_UnityEngine_Coroutine *)c->co)->f_m_Ptr = (iptr)c;
+    CAMPO(iptr, UnityEngine_Coroutine, "UnityEngine.Coroutine", m_Ptr, c->co) = (iptr)c;
     corr.push_back(c);
     avanzaCorr(c);
     return c;
@@ -161,7 +182,7 @@ static void sueltaCorr() {
         if (c->g->rota) c->fin = true;
         if (c->espera && c->espera->fin) { c->espera = nullptr; c->hasta = 0; }
     }
-    corr.erase(std::remove_if(corr.begin(), corr.end(), [](Corrutina *c) { if (!c->fin) return false; ((O_UnityEngine_Coroutine *)c->co)->f_m_Ptr = 0; delete c; return true; }), corr.end());
+    corr.erase(std::remove_if(corr.begin(), corr.end(), [](Corrutina *c) { if (!c->fin) return false; CAMPO(iptr, UnityEngine_Coroutine, "UnityEngine.Coroutine", m_Ptr, c->co) = 0; delete c; return true; }), corr.end());
 }
 
 // ---- vida de los guiones ----
@@ -170,7 +191,7 @@ void manda(Guion *g, int t) {
     const Mensaje *m = mensaje(k, t);
     if (!m) return;
     Obj *o = (Obj *)g->man, *it = nullptr;
-    protege(k->nombre, [&] { if (m->corrutina) it = ((Obj * (*)(Obj *)) m->f)(o); else ((void (*)(Obj *))m->f)(o); });
+    protege(k->nombre, [&] { if (m->corrutina) it = logica<Obj *>(m->f, o); else logica<void>(m->f, o); });
     if (it) lanzaCorr(g, it);
 }
 static bool oye(Guion *g, int t) { if (!g->oye) { Clase *k = (Clase *)g->k; g->oye = 1u << 31; for (int i = 0; k && i < k->nmsg; i++) g->oye |= 1u << k->msg[i].tipo; } return g->oye >> t & 1; }
@@ -195,7 +216,7 @@ static bool creaGuion(Guion *g, Clase *k) {
     Obj *o = nuevo(k);
     g->man = o;
     ob(o)->f_m_CachedPtr = (iptr)g;
-    return !k->ctor || protege(k->nombre, [&] { k->ctor(o); });
+    return !k->ctor || protege(k->nombre, [&] { construye(k, o); });
 }
 
 static void iniciaNuevos() {  // guiones de la escena recien cargada
@@ -212,7 +233,7 @@ static void iniciaNuevos() {  // guiones de la escena recien cargada
         Des r{g->de->lector(g->datos), g->de};
         r.l.salta(12 + 4 + 12); r.l.cadena();
         Clase *k = (Clase *)g->k;
-        if (k->des) protege(k->nombre, [&] { k->des(g->man, r); });
+        if (guardable(k)) protege(k->nombre, [&] { leeDatos(k, g->man, r); });
         if (r.l.mal || r.l.p != r.l.fin) anota("AVISO datos de %s: sobran %d bytes%s", k->nombre, (int)(r.l.fin - r.l.p), r.l.mal ? " (mal leidos)" : "");
     }
     leyendo--;
@@ -284,7 +305,7 @@ static void llama() {
         if (l.t > ahora) { i++; continue; }
         Guion *g = l.g; const Nombrado *n = l.n;
         if (l.rep > 0) { l.t += l.rep; i++; } else llamadas.erase(llamadas.begin() + i);
-        protege(n->nombre, [&] { n->f((Obj *)g->man, nullptr); });
+        protege(n->nombre, [&] { llamaNombrado(n, (Obj *)g->man, nullptr); });
     }
 }
 static void cambiaEscena() {
@@ -420,7 +441,7 @@ static Obj *copiaObj(Obj *o, Obj *padre, bool quieto, const float *pos, const fl
             auto s = std::make_unique<Suelto>(); s->clase = 114; s->nombre = c->nombre + "(Clone)";
             Obj *d = nuevo(o->k); Cosa *q = W->anade(std::move(s)); q->man = d; ob(d)->f_m_CachedPtr = (iptr)q;
             Cop r; r.m[c] = q;
-            protege(o->k->nombre, [&] { if (o->k->ctor) o->k->ctor(d); if (o->k->cop) o->k->cop(d, o, r); });
+            protege(o->k->nombre, [&] { construye(o->k, d); copiaDatos(o->k, d, o, r); });
             return d;
         }
         anota("SIN HACER: copiar %s", o->k->nombre);
@@ -435,7 +456,7 @@ static Obj *copiaObj(Obj *o, Obj *padre, bool quieto, const float *pos, const fl
     for (auto &p : g) if (p.first->man) creaGuion(p.second, ((Obj *)p.first->man)->k);
     leyendo--;
     leeCola();
-    for (auto &p : g) if (p.second->man) { Clase *k = ((Obj *)p.second->man)->k; if (k->cop) protege(k->nombre, [&] { k->cop(p.second->man, p.first->man, r); }); }
+    for (auto &p : g) if (p.second->man) { Clase *k = ((Obj *)p.second->man)->k; protege(k->nombre, [&] { copiaDatos(k, p.second->man, p.first->man, r); }); }
     Obj *t = man(x->sitio);
     bool act = x->activo; x->activo = false;  // que nada despierte antes de estar en su sitio
     if (padre) n_UnityEngine_Transform_SetParent(t, padre, quieto);
@@ -499,7 +520,7 @@ Obj *n_UnityEngine_GameObject_Internal_AddComponentWithType(Obj *o, Obj *t) {
         if (k == kTR) return man(s);
         if (!buscaComp(n, kPin)) { auto p = std::make_unique<Pintor>(); p->clase = 222; W->pon(n, std::move(p)); }
     }
-    for (Clase *const *g = clases_guion; *g; g++) if (*g == k) {
+    if (esGuion(k)) {
         auto u = std::make_unique<Guion>(); Guion *p = u.get();
         p->nombre = k->nombre;
         W->pon(n, std::move(u)); W->nuevos.push_back(p);
@@ -528,7 +549,7 @@ Obj *n_UnityEngine_MonoBehaviour_StartCoroutineManaged2(Obj *o, Obj *it) {
     Obj *co = lanzaCorr(g, nn(it))->co;
     return co;
 }
-void n_UnityEngine_MonoBehaviour_StopCoroutineManaged(Obj *, Obj *co) { if (auto *c = (Corrutina *)((O_UnityEngine_Coroutine *)nn(co))->f_m_Ptr) c->fin = true; }
+void n_UnityEngine_MonoBehaviour_StopCoroutineManaged(Obj *, Obj *co) { if (auto *c = (Corrutina *)CAMPO(iptr, UnityEngine_Coroutine, "UnityEngine.Coroutine", m_Ptr, nn(co))) c->fin = true; }
 void n_UnityEngine_MonoBehaviour_StopCoroutineFromEnumeratorManaged(Obj *o, Obj *it) { Guion *g = (Guion *)comp(o); for (Corrutina *c : corr) if (c->g == g && c->it == it) c->fin = true; }
 void n_UnityEngine_MonoBehaviour_StopAllCoroutines(Obj *o) { paraCorr((Guion *)comp(o)); }
 void n_UnityEngine_Coroutine_ReleaseCoroutine(iptr) {}

@@ -14,7 +14,7 @@ void particulas(float dt) {
 static Polvo *pol(iptr m) { return (Polvo *)cosa(*(Obj **)m); }
 void n_UnityEngine_ParticleSystem_EmissionModule_set_enabled_Injected(iptr m, uint8_t v) { pol(m)->emite = v; }
 void n_UnityEngine_ParticleSystem_ColorOverLifetimeModule_set_enabled_Injected(iptr m, uint8_t v) { pol(m)->conColor = v; }
-static GradU *grad(Obj *o) { return o ? (GradU *)((O_UnityEngine_Gradient *)o)->f_m_Ptr : nullptr; }
+static GradU *grad(Obj *o) { return o ? (GradU *)CAMPO(iptr, UnityEngine_Gradient, "UnityEngine.Gradient", m_Ptr, o) : nullptr; }
 void n_UnityEngine_ParticleSystem_ColorOverLifetimeModule_set_color_Injected(iptr m, iptr v) {
     auto *g = (V_UnityEngine_ParticleSystem_MinMaxGradient *)v; auto r = std::make_shared<RangoColor>();
     r->modo = (int)g->f_m_Mode; memcpy(r->a, &g->f_m_ColorMin, 16); memcpy(r->b, &g->f_m_ColorMax, 16);
@@ -29,4 +29,4 @@ void n_UnityEngine_Gradient_SetKeys(Obj *o, Obj *c, Obj *a) {
     for (int i = 0; i < x->n; i++) { const float *f = (float *)x->d() + i * 5; g->c.push_back({f[4], {f[0], f[1], f[2]}}); }
     for (int i = 0; i < y->n; i++) { const float *f = (float *)y->d() + i * 2; g->a.push_back({f[1], f[0]}); }
 }
-Obj *Des::gradiente(Clase *k) { GradU *g = new GradU; leeGrad(l, *g); Obj *o = nuevo(k); ((O_UnityEngine_Gradient *)o)->f_m_Ptr = (iptr)g; return o; }
+Obj *Des::gradiente(Clase *k) { GradU *g = new GradU; leeGrad(l, *g); Obj *o = nuevo(k); CAMPO(iptr, UnityEngine_Gradient, "UnityEngine.Gradient", m_Ptr, o) = (iptr)g; return o; }

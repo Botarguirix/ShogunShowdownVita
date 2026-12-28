@@ -168,3 +168,35 @@ struct Des {
     Obj *gradiente(Clase *k);
     Obj *margen(Clase *k);
 };
+
+// ---- paso del motor a la logica: traducida a C++ (por defecto) o ejecutada por src/vm (MAQUINA) ----
+#ifdef MAQUINA
+namespace vm {
+void llama(void *f, const uint64_t *a, int n, uint64_t *r, int nr);
+uint32_t posicion(const char *tipo, const char *campo);      // donde esta un campo
+void *campoClase(const char *tipo, const char *campo);       // direccion de un campo de la propia clase
+Clase *claseUnity(const char *n); Clase *claseGuion(const std::string &esp, const std::string &nom); Clase *claseLista(Clase *e);
+bool esGuion(Clase *k); const Nombrado *buscaNombrado(Clase *k, const std::string &n); void llamaNombrado(const Nombrado *n, Obj *o, Obj *a);
+const ClaseSer *ser(Clase *k); void lee(Clase *k, void *o, Des &r); void copia(Clase *k, void *o, void *de, Cop &r);
+uint64_t *entra(); void sale(uint64_t *);
+}
+template <class T> inline void aCasilla(uint64_t *&p, T v) { if constexpr (std::is_integral<T>::value && sizeof(T) < 4) { int32_t i = v; memcpy(p, &i, 4); } else memcpy(p, &v, sizeof v); p += (sizeof(T) + 7) / 8; }
+template <class R, class... A> inline R logica(void *f, A... a) {
+    uint64_t b[(((sizeof(A) + 7) / 8) + ... + 1)] = {}, *p = b; (void)p; (aCasilla(p, a), ...);
+    if constexpr (std::is_void<R>::value) vm::llama(f, b, (int)(p - b), nullptr, 0);
+    else { uint64_t r[(sizeof(R) + 7) / 8] = {}; vm::llama(f, b, (int)(p - b), r, (int)(sizeof(R) + 7) / 8); R x; memcpy(&x, r, sizeof x); return x; }
+}
+#define CAMPO(t, clase, tipo, c, o) (*(t *)((char *)(o) + [] { static const uint32_t p = vm::posicion(tipo, #c); return p; }()))
+inline bool guardable(Clase *) { return true; }
+inline void leeDatos(Clase *k, void *o, Des &r) { vm::lee(k, o, r); }
+inline void copiaDatos(Clase *k, void *o, void *de, Cop &r) { vm::copia(k, o, de, r); }
+inline void llamaNombrado(const Nombrado *n, Obj *o, Obj *a) { if (n->f) n->f(o, a); else vm::llamaNombrado(n, o, a); }
+#else
+template <class R, class... A> inline R logica(void *f, A... a) { return ((R (*)(A...))f)(a...); }
+#define CAMPO(t, clase, tipo, c, o) (*(t *)&((O_##clase *)(o))->f_##c)
+inline bool guardable(Clase *k) { return k->des; }
+inline void leeDatos(Clase *k, void *o, Des &r) { k->des(o, r); }
+inline void copiaDatos(Clase *k, void *o, void *de, Cop &r) { if (k->cop) k->cop(o, de, r); }
+inline void llamaNombrado(const Nombrado *n, Obj *o, Obj *a) { n->f(o, a); }
+#endif
+inline void construye(Clase *k, Obj *o) { if (k->ctor) logica<void>((void *)k->ctor, o); }

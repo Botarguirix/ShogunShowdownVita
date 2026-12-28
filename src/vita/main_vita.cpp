@@ -21,6 +21,11 @@
 #include <cstdio>
 #include <cstring>
 
+#ifdef MAQUINA
+#include "rt/rt.h"
+#include "vm/cil.h"
+#include "vm/vm.h"
+#endif
 #include "audio/audio.h"
 #include "vita/pinta_vita.h"
 #include "mods/mods.h"
@@ -29,7 +34,11 @@
 int _newlib_heap_size_user = 128 * 1024 * 1024;
 unsigned int sceUserMainThreadStackSize = 4 * 1024 * 1024;  // la logica traducida anida muchas llamadas
 void letrasVita();
+bool primeraVez(const std::string &base, bool foto); void primeraVezVuelve(); void primeraVezJuego(); void primeraVezSuelta();
 static const char *kBase = "ux0:data/shogunshowdown";
+// Archivos de prueba (botones, azar, fotos, ver, opciones): solo los mira el VPK de pruebas, que lleva la marca app0:pruebas.txt.
+bool gPruebas = false;
+FILE *abrePrueba(const char *n) { return gPruebas ? fopen((std::string(kBase) + "/" + n).c_str(), "r") : nullptr; }
 
 void anota(const char *f, ...) {
     char b[1024];
@@ -40,6 +49,9 @@ void anota(const char *f, ...) {
     primera = false;
     if (d >= 0) { sceIoWrite(d, b, n); sceIoClose(d); }
 }
+#define TXT_(x) #x
+#define TXT(x) TXT_(x)
+#define VERSION_TXT TXT(VERSION_PORT)
 static double mib(size_t n) { return n / 1048576.0; }
 
 // Idioma del menu de la consola, con los codigos que usa el juego.
@@ -131,19 +143,27 @@ int main() {
     // Mismos decimales que en PC: sin recortar numeros muy pequenos.
     uint32_t fp; __asm__ volatile("vmrs %0, fpscr" : "=r"(fp)); fp &= ~(3u << 24); __asm__ volatile("vmsr fpscr, %0" : : "r"(fp));
     sceIoMkdir(kBase, 0777);
+    SceIoStat marca; gPruebas = sceIoGetstat("app0:pruebas.txt", &marca) >= 0;
+    anota("[version] port " VERSION_TXT ", VPK de %s", gPruebas ? "pruebas" : "jugar");
     sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
     // Pruebas: opciones.txt con palabras sueltas (medir, corta).
-    auto opcion = [](const char *k) { char b[256] = ""; if (FILE *f = fopen((std::string(kBase) + "/opciones.txt").c_str(), "r")) { b[fread(b, 1, sizeof b - 1, f)] = 0; fclose(f); } return strstr(b, k) != nullptr; };
+    auto opcion = [](const char *k) { char b[256] = ""; if (FILE *f = abrePrueba("opciones.txt")) { b[fread(b, 1, sizeof b - 1, f)] = 0; fclose(f); } return strstr(b, k) != nullptr; };
     verMando = opcion("mando"); pintaMide = opcion("medir"); if (opcion("corta")) vglUseLowPrecision(GL_TRUE);
+    if (!primeraVez(kBase, opcion("foto"))) { sceKernelExitProcess(0); return 0; }
     vglInitExtended(0, kAncho, kAlto, 16 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
+    primeraVezVuelve();
     anota("grafica lista: VRAM %.1f MiB, libre %.1f", mib(vglMemTotal(VGL_MEM_VRAM)), mib(vglMemFree(VGL_MEM_VRAM)));
 
     SceUInt64 t0 = sceKernelGetProcessTimeWide();
+#ifdef MAQUINA
+    vm::carpetas = {"app0:logica", std::string(kBase) + "/ShogunShowdown_Data/Managed"};  // la logica se lee de las librerias del usuario
+#endif
     Mundo w(std::string(kBase) + "/ShogunShowdown_Data");
     motorPartida = std::string(kBase) + "/partida";
     sceIoMkdir(motorPartida.c_str(), 0777);
     motorIdioma = idiomaConsola();
-    if (motorBotones(std::string(kBase) + "/botones.txt")) anota("AVISO: hay pulsaciones de prueba (botones.txt)");
+    if (FILE *f = abrePrueba("azar.txt")) { long long h; if (fscanf(f, "%lld", &h) == 1) motorHoraFija = h; fclose(f); }  // pruebas: partidas repetibles
+    if (gPruebas && motorBotones(std::string(kBase) + "/botones.txt")) anota("AVISO: hay pulsaciones de prueba (botones.txt)");
     if (audio::abre(std::string(kBase) + "/ShogunShowdown_Data", std::string(kBase) + "/ShogunShowdown_Data")) {
         audio::ayuda();  // desde ya, la mezcla no descodifica
         SceUID y = sceKernelCreateThread("ayudante", hiloAyuda, 170, 256 * 1024, 0, SCE_KERNEL_CPU_MASK_USER_2, nullptr);
@@ -160,6 +180,9 @@ int main() {
     anota("programas graficos listos, %.0f ms desde el inicio", (sceKernelGetProcessTimeWide() - t0) / 1000.0);
     // Todo lo leido se sube antes de que haga falta; cada escena nueva se revisa al entrar.
     auto subeTodo = [&] {
+#ifdef MAQUINA
+        anota("maquina: librerias %.1f MiB, %d funciones preparadas, %d operaciones (%.1f MiB)", mib(vm::bytesLibrerias()), vm::funciones, vm::operaciones, mib(vm::operaciones * sizeof(vm::Op)));
+#endif
         pintaSube();
         std::vector<audio::Pista> v; w.recursos([&](Cosa *c) { if (c->clase == 83) { const Sonido *s = (const Sonido *)c; v.push_back({s->archivo, s->desp, s->tam, s->hz, s->canales}); } }); audio::prepara(std::move(v));
         for (auto &a : w.avisos) anota("AVISO %s", a.c_str());
@@ -188,11 +211,12 @@ int main() {
         parte[0] += m1 - a - m; parte[1] += m2 - m1; parte[2] += a + c - m2;
         cpu += c; cpuMax = std::max(cpuMax, c);
         static int total = 0; pintaFoto(++total);
-        SceUInt64 e0 = sceKernelGetProcessTimeWide(); vglSwapBuffers(GL_FALSE); parte[3] += sceKernelGetProcessTimeWide() - e0;
+        SceUInt64 e0 = sceKernelGetProcessTimeWide(); primeraVezJuego(); vglSwapBuffers(GL_FALSE); parte[3] += sceKernelGetProcessTimeWide() - e0;
         if (sceDisplayGetVcount() == ultimo) sceDisplayWaitVblankStart();  // 60 FPS fijos
         int ahora = sceDisplayGetVcount();
         if (ahora - ultimo > 1) perdidos += ahora - ultimo - 1;
         ultimo = ahora;
+        if (total == 4) primeraVezSuelta();  // ya se ve el juego
         n++;
         static int nf = 0; static SceUInt64 tf = 0; nf++; if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - tf >= 1000000) { modsFps = tf ? nf * 1e6f / (f - tf) : 0; tf = f; nf = 0; }
         if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - ini > 5000000) {

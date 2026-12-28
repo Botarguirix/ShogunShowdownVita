@@ -19,6 +19,7 @@ static std::vector<uint8_t> px;
 static EstadoPinta est;
 // Medida por etapas: con opciones.txt "medir" se espera a la grafica tras cada etapa (mas lento, solo para pruebas).
 #include <psp2/kernel/processmgr.h>
+FILE *abrePrueba(const char *n);  // main_vita.cpp
 bool pintaMide = false;
 double pintaEtapa[16];
 static uint64_t marca;
@@ -305,7 +306,7 @@ void pintaCuadro(const Pintura &p) {
         if (p.efAlta.brillo > 0) { if (fondo) final(hBaja, hBaja2, p.efBaja, texHalo(haBaja), t1, false, 5); a(hAlta); lamina(p, p.alta, kAncho, kAlto, false); etapa(6); }
         hazHalo(hAlta, p.efAlta, haAlta, 7);
     }
-    static int ver = -1; if (ver < 0) { ver = 0; if (FILE *f = fopen("ux0:data/shogunshowdown/ver.txt", "r")) { ver = 9; fclose(f); } }
+    static int ver = -1; if (ver < 0) { ver = 0; if (FILE *f = abrePrueba("ver.txt")) { ver = 9; fclose(f); } }
     if (ver == 9) {  // para buscar fallos: todas las laminas a la vez
         pantalla(); glClearColor(0.3f, 0, 0.3f, 1); glClear(GL_COLOR_BUFFER_BIT); plano(); glUseProgram(pSube.id); glUniform1f(pSube.k, 1); int i = 0;
         for (GLuint x : {hLuz.tex, hBaja.tex, hBaja2.tex, hAlta.tex, haAlta.sal.tex, hFondo.tex, haBaja.sal.tex, tablas[0], haAlta.h[1].tex}) { glViewport(i % 3 * 320, i / 3 * 181, 316, 178); usa(0, x); lleno(); i++; }
@@ -339,7 +340,7 @@ void pintaBanco() {
 // Fotos de prueba: fotos.txt trae los cuadros; cada uno se guarda como foto_<cuadro>.bmp junto a el.
 void pintaFoto(int cuadro) {
     static std::vector<int> v; static bool leido = false;
-    if (!leido) { leido = true; if (FILE *f = fopen("ux0:data/shogunshowdown/fotos.txt", "r")) { int n; while (fscanf(f, "%d", &n) == 1) v.push_back(n); fclose(f); } }
+    if (!leido) { leido = true; if (FILE *f = abrePrueba("fotos.txt")) { int n; while (fscanf(f, "%d", &n) == 1) v.push_back(n); fclose(f); } }
     if (std::find(v.begin(), v.end(), cuadro) == v.end()) return;
     std::vector<uint8_t> b(kAncho * kAlto * 4), o(kAncho * kAlto * 3 + 54);
     glBindFramebuffer(GL_FRAMEBUFFER, 0); glReadPixels(0, 0, kAncho, kAlto, GL_RGBA, GL_UNSIGNED_BYTE, b.data());

@@ -6,8 +6,15 @@
 #include <cstdio>
 #include <cstring>
 
+#ifdef MAQUINA
+#include "rt/rt.h"
+#include "vm/cil.h"
+#include "vm/vm.h"
+namespace vm { void pilaDe(Obj *); }
+#endif
 #include "audio/audio.h"
 #include "pc/pinta_pc.h"
+#include "prepara/prepara.h"
 #include "mods/mods.h"
 #include "rt/motor.h"
 
@@ -75,12 +82,25 @@ int main(int argc, char **argv) {
 #ifdef PRUEBA
     if (argc == 4 && !strcmp(argv[1], "--prueba")) return pruebaEstaticos(argv[2], argv[3]);
 #endif
+    if (argc == 4 && !strcmp(argv[1], "--prepara")) {  // lo mismo que hace la Vita la primera vez
+        std::string e = prepara::revisa(argv[2], argv[3]); if (e.empty()) e = prepara::haz(argv[2], argv[3], nullptr);
+        puts(e.empty() ? "datos preparados" : e.c_str()); return e.empty() ? 0 : 1;
+    }
     if (argc < 4) { puts("uso: shogun_pc <carpeta _Data> <escena> <captura.bmp> [cuadros a avanzar]\n  PARTIDA=carpeta BOTONES=archivo IDIOMA=es TRAZA=1 LIMPIA_SIEMPRE=1 FOTOS=100,200 (captura_100.bmp...)"); return 2; }
     if (const char *e = getenv("PARTIDA")) motorPartida = e;
     if (const char *e = getenv("AZAR")) motorHoraFija = atoll(e);
     if (const char *e = getenv("IDIOMA")) motorIdioma = e;
     if (const char *e = getenv("BOTONES")) if (!motorBotones(e)) { puts("no se pudo leer BOTONES"); return 1; }
-    if (getenv("PILA")) { alLanzar = pila; SetUnhandledExceptionFilter((void *)caida); }
+    if (getenv("PILA")) {
+        alLanzar = pila; SetUnhandledExceptionFilter((void *)caida);
+#ifdef VMPILA
+        alLanzar = vm::pilaDe;
+#endif
+    }
+#ifdef MAQUINA
+    vm::carpetas = {getenv("PROPIAS") ? getenv("PROPIAS") : "build/cs", std::string(argv[1]) + "/Managed"};  // la logica se lee de las librerias del juego
+    if (getenv("LIBRERIAS")) atexit([] { std::string l; const size_t n = vm::bytesLibrerias(&l); printf("librerias: %.1f MiB, %d funciones, %d operaciones: %s\n", n / 1048576.0, vm::funciones, vm::operaciones, l.c_str()); });
+#endif
     Mundo w(argv[1]);
     modsInicia(w, getenv("MODS") ? getenv("MODS") : "", "recursos/fuentes");  // MODS=carpeta con mods.ini
     if (!w.cargaEscena(argv[2])) { puts("no se pudo cargar la escena"); return 1; }
@@ -101,10 +121,10 @@ int main(int argc, char **argv) {
             motorCuadro(1 / 60.f);
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             if (getenv("TIEMPOS") && ms > 2) printf("cuadro %d: %.1f ms\n", i, ms);
-            static int16_t son[735 * 2];
-            audio::mezcla(son, 735);
+            static int16_t son[4096 * 2]; static const int kSon = getenv("RITMO") ? std::min(4096, 44100 / std::max(11, atoi(getenv("RITMO")))) : 735;  // RITMO=40: el sonido avanza como si fuera a 40 FPS
+            audio::mezcla(son, kSon);
             if (const char *m = audio::aviso()) printf("AVISO %s (cuadro %d)\n", m, i);
-            if (wav) { fwrite(son, 4, 735, wav); muestras += 735; }
+            if (wav) { fwrite(son, 4, kSon, wav); muestras += kSon; }
             if (fotos.find("," + std::to_string(i) + ",") != std::string::npos) captura(w, (base + "_" + std::to_string(i) + ".bmp").c_str(), false);
             if (!traza) continue;
             w.prepara();
