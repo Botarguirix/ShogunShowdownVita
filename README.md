@@ -91,7 +91,7 @@ Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAM
 ## English
 A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. The console itself reads the logic, images and sound from your files.
 
-**Version 0.5.0.** Around 36 FPS in first-day combat on hardware with stock clocks , with stutters up to 2.4 s the first time something is used; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
+**Version 0.5.0.** Around 36 FPS in first-day combat on hardware with stock clocks, with stutters up to 2.4 s the first time something is used; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
 
 - **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** (Anthropic) with Claude Code. The user directs and tests.
 - **Legal:** this project does not support piracy. The VPK contains no game code, data, music or text; the only game images are the presentation ones (icon, splash and loading screen), which belong to their authors. The optional PC-translated build does contain game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.
