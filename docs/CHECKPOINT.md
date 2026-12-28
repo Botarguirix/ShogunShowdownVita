@@ -3,10 +3,10 @@
 **28-12-2026, madrugada.** Se reescribe entero cada vez; lo terminado va a [ROADMAP](ROADMAP.md).
 
 ## Versión buena
-- **1.0.1 (`01.01`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `610F45DCB8881C6F9A1C2FDD5244E47C6387D864A0C8CBB905BAB0028FCAE917`. La consola lee la lógica; el VPK no lleva código del juego.
-- En la Vita 74 (la misma que la 67) está solo la 1.0.1 publicada. «Shogun PRUEBAS» se borró a petición del usuario (el PC lo sigue compilando para Vita3K; no se publica).
+- **1.0.2 (`01.02`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `B49422B42522C7D730BD2B1352702A8C9A588CD11724F84A05A108C764D32DC8`. La consola lee la lógica; el VPK no lleva código del juego.
+- En la Vita 74 (la misma que la 67) sigue la 1.0.1 (la 1.0.2 no se ha instalado). «Shogun PRUEBAS» se borró a petición del usuario (el PC lo sigue compilando para Vita3K; no se publica).
 - La partida del usuario está repuesta. Ninguna reserva tomada.
-- En GitHub: código y release `v1.0.1` (VPK de jugar y convertidor).
+- En GitHub: código y release `v1.0.2` (VPK de jugar y convertidor).
 
 ## A medias
 - La versión traducida (`compila.sh vita`) compila con los cambios de la 00.15, sin probar.

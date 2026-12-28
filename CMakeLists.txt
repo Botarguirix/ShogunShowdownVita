@@ -7,7 +7,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 set(VITA_APP_NAME "Shogun Showdown")
 set(VITA_TITLEID "SHGN00001")
-set(VITA_VERSION "01.01")
+set(VITA_VERSION "01.02")
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
 # MAQUINA=ON: la consola lee la logica de las librerias del usuario (src/vm) y el VPK no lleva nada del juego.
 # MAQUINA=OFF: logica traducida (tools/compila.sh la genera); es privada y nunca se publica.
@@ -57,7 +57,14 @@ if(MAQUINA)  # nuestros sustitutos en C# (src/cs); no llevan codigo del juego
     list(APPEND PON FILE ${f} logica/${n})
   endforeach()
 endif()
-list(APPEND PON FILE ${CMAKE_SOURCE_DIR}/recursos/carga.pal carga.pal)
+# ARTE: carpeta con las imagenes propias ya preparadas (tools/haz_livearea.py --salida). Vacia: las del repositorio.
+set(ARTE "" CACHE PATH "Imagenes propias ya preparadas")
+if(ARTE)
+  set(DIR_ARTE ${ARTE})
+else()
+  set(DIR_ARTE ${CMAKE_SOURCE_DIR})
+endif()
+list(APPEND PON FILE ${DIR_ARTE}/recursos/carga.pal carga.pal)
 file(WRITE ${CMAKE_BINARY_DIR}/pruebas.txt "VPK de pruebas\n")
 # Dos VPK con el mismo eboot.bin: el de jugar no mira ningun archivo de prueba; el de pruebas lleva la marca pruebas.txt.
 # vita_create_vpk va sumando opciones de una llamada a otra: hay que vaciarlas.
@@ -80,9 +87,9 @@ foreach(V jugar pruebas)
   endif()
   vita_create_vpk(${SAL} ${IDENT} eboot.bin VERSION ${VITA_VERSION} NAME ${NOMBRE}
     ${PON} ${MARCA}
-    FILE ${CMAKE_SOURCE_DIR}/sce_sys/icon0.png sce_sys/icon0.png
-    FILE ${CMAKE_SOURCE_DIR}/sce_sys/pic0.png sce_sys/pic0.png
-    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
-    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
-    FILE ${CMAKE_SOURCE_DIR}/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml)
+    FILE ${DIR_ARTE}/sce_sys/icon0.png sce_sys/icon0.png
+    FILE ${DIR_ARTE}/sce_sys/pic0.png sce_sys/pic0.png
+    FILE ${DIR_ARTE}/sce_sys/livearea/contents/bg.png sce_sys/livearea/contents/bg.png
+    FILE ${DIR_ARTE}/sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
+    FILE ${DIR_ARTE}/sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml)
 endforeach()

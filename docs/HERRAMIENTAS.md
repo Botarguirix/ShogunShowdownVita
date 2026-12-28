@@ -35,12 +35,15 @@ Si algo está en otro sitio, se dice con variables:
 pwsh tools/convierte.ps1 -Juego "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown"
 ```
 1. Comprueba la versión del juego y que no falte nada.
-2. Traduce la lógica y compila (varios minutos la primera vez). Si falla, el motivo queda en `convierte.log`.
+2. Traduce la lógica y compila (la primera vez, cerca de 25 minutos en total). Si falla, el motivo queda en `convierte.log`.
 3. Copia los datos necesarios y prepara el sonido y las imágenes.
 
-Resultado en `build/entrega/` (o en `-Salida "<carpeta nueva>"`; tiene que estar vacía):
+Resultado en `build/personal/` (o en `-Salida "<carpeta nueva>"`; tiene que estar vacía):
 - `shogun.vpk`: se instala con VitaShell.
 - `ux0_data/shogunshowdown/`: se copia dentro de `ux0:data/`.
+- `LEEME.txt`: qué lleva ese VPK (lógica traducida sí, atajos nativos no, imágenes propias o del proyecto).
+
+Imágenes propias: carpeta `imagenes` en la raíz (o `-Imagenes "<carpeta>"`) con `icono.png`, `portada.png`, `fondo.png`, `logo.png` o `carga.png`. Se preparan en `build/arte_personal/` (`tools/haz_livearea.py --arte ... --salida ...`, necesita Pillow) y CMake las toma con `-DARTE` (`SHOGUN_ARTE` en `compila.sh`); los archivos del repositorio no cambian.
 
 En la consola hace falta `ur0:data/libshacccg.suprx`. El primer arranque tarda más: prepara los gráficos y los guarda en `ux0:data/shogunshowdown/graficos/`.
 

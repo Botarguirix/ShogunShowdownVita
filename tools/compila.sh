@@ -12,7 +12,7 @@ PY="${PYTHON:-$(command -v py >/dev/null && py -3 -c "import sys;print(sys.execu
 [ -f build/cs/VitaPuente.dll ] && [ -z "$(find src/cs tools/compila_cs.ps1 -newer build/cs/VitaPuente.dll)" ] || pwsh -NoProfile -File tools/compila_cs.ps1 "$JUEGO/Managed"
 if [[ $1 == vm* ]]; then
   mkdir -p build/vm; "$PY" tools/genera_nativas.py build/vm/nativas.nuevo; cmp -s build/vm/nativas.nuevo build/vm/nativas.cpp || cp build/vm/nativas.nuevo build/vm/nativas.cpp
-  if [ "$1" = vmvita ]; then cmake -S . -B build/vita_vm -G Ninja -DMAQUINA=ON >/dev/null; cmake --build build/vita_vm; exit; fi
+  if [ "$1" = vmvita ]; then cmake -S . -B build/vita_vm -G Ninja -DMAQUINA=ON -DARTE="${SHOGUN_ARTE:-}" >/dev/null; cmake --build build/vita_vm; exit; fi
   OBJ=build/pc/obj_vm EXE=build/pc/shogun_vm.exe; mkdir -p $OBJ
   F="-std=c++17 -O2 -DMAQUINA ${EXTRA:-} -Isrc/vm -Isrc -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Wno-invalid-offsetof"
   for f in src/unity/*.cpp src/rt/*.cpp src/audio/*.cpp src/dibujo/*.cpp src/mods/*.cpp src/prepara/*.cpp src/pc/*.cpp src/vm/*.cpp build/vm/nativas.cpp; do
@@ -34,4 +34,4 @@ if [ "$1" != vita ]; then
   g++ $OBJ/*.o -static -o $EXE -lvorbis -logg -lz
   echo "PC listo"
 fi
-if [ "$1" != pc ] && [ "$1" != prueba ]; then cmake -S . -B build/vita -G Ninja >/dev/null && cmake --build build/vita; fi
+if [ "$1" != pc ] && [ "$1" != prueba ]; then cmake -S . -B build/vita -G Ninja -DARTE="${SHOGUN_ARTE:-}" >/dev/null && cmake --build build/vita; fi

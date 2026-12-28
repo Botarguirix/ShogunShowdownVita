@@ -205,7 +205,7 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».
 
 ## Release pública: qué cumple de VitaComun4Claude (revisado el 27-12-2026)
-Publicada: `v1.0.1` (28-12-2026), solo cambia el icono. Antes, `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0.5.0 sin resolver (60 FPS, tirones, partida completa sin probar). Antes, `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
+Publicada: `v1.0.2` (28-12-2026), con el convertidor nuevo; el juego no cambia (🖥️). Antes, `v1.0.1` (28-12-2026), solo cambia el icono. Antes, `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0.5.0 sin resolver (60 FPS, tirones, partida completa sin probar). Antes, `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
 | Regla | Estado |
 |---|---|
 | 30: solo herramientas, nada del juego | ✅ cumple. Con la versión máquina se podrá adjuntar un VPK de 1,7 MB |
@@ -214,3 +214,5 @@ Publicada: `v1.0.1` (28-12-2026), solo cambia el icono. Antes, `v1.0.0` (28-12-2
 | 26: carga con imagen y versión | ✅ desde la 00.15, en todos los arranques (el aviso de otra versión, solo 🖥️); la versión se lee de los archivos y, si no vale, dice cuál es. La pantalla inicial de volumen e idioma no aplica: el juego de PC no abre con un menú de configuración |
 | 28: `docs/CHECKPOINT.md` | hecho |
 | Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). Carga y LiveArea, ✅ vistas en la consola (0.5.0, 28-12-2026); icono rehecho con `fondo` y `logo`, ✅ se lee entero (1.0.1); la portada, sin ver (dura muy poco) |
+| 36: VPK público, herramienta adjunta y README (28-12-2026) | README al día. La release `v1.0.2` lleva el VPK sin nada del juego y el convertidor |
+| 35: herramienta del VPK personal (28-12-2026) | 🖥️ comprueba la versión, admite imágenes propias (`imagenes/`), dice qué lleva el VPK y lo deja en `build/personal`. Ejecutada entera desde el zip (unos 25 min en este PC, con iconos de ejemplo); ese VPK no se ha probado en una Vita |

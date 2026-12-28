@@ -3,6 +3,7 @@
 /build/
 /local/
 /data/
+/imagenes/
 /decomp/
 *.vpk
 *.self
