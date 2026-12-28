@@ -3,16 +3,16 @@
 **28-12-2026, madrugada.** Se reescribe entero cada vez; lo terminado va a [ROADMAP](ROADMAP.md).
 
 ## Versión buena
-- **1.0 (`01.00`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `59BC5E356ABEB6DA264806119BF7113D80A2BC71333EBA90791E9C2F8D5EB272`. La consola lee la lógica; el VPK no lleva código del juego.
-- En la Vita 74 (la misma que la 67) está solo la 1.0 publicada. «Shogun PRUEBAS» se borró a petición del usuario (el PC lo sigue compilando para Vita3K; no se publica).
+- **1.0.1 (`01.01`)**, publicada: `build/vita_vm/shogun.vpk` (de jugar, `SHGN00001`), SHA-256 `610F45DCB8881C6F9A1C2FDD5244E47C6387D864A0C8CBB905BAB0028FCAE917`. La consola lee la lógica; el VPK no lleva código del juego.
+- En la Vita 74 (la misma que la 67) está solo la 1.0.1 publicada. «Shogun PRUEBAS» se borró a petición del usuario (el PC lo sigue compilando para Vita3K; no se publica).
 - La partida del usuario está repuesta. Ninguna reserva tomada.
-- En GitHub: código y release `v1.0.0` (VPK de jugar y convertidor).
+- En GitHub: código y release `v1.0.1` (VPK de jugar y convertidor).
 
 ## A medias
 - La versión traducida (`compila.sh vita`) compila con los cambios de la 00.15, sin probar.
 
 ## Siguientes pasos
-1. Icono: en la consola el círculo corta «SHOGUN» por los lados y el letrero lo tapa; subir y encoger el nombre. La LiveArea se ve bien. La portada (`pic0`) dura menos que una captura: sin ver.
+1. La portada (`pic0`) dura menos que una captura: sin ver. Icono y LiveArea, vistos bien.
 2. Velocidad: medir a 500/222 (los sube el usuario); quitar los tirones de la primera vez preparando funciones durante la carga.
 3. Repasar menús, héroes y jefes con la máquina.
 4. Sin explicar: en la consola, el cuadro 2400 sale con la animación desfasada entre versiones; no es el ritmo del sonido.

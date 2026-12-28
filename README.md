@@ -5,7 +5,7 @@
 ## Español
 Motor propio para PS Vita (no es un emulador) que ejecuta **tu copia legal** de *Shogun Showdown*. La propia consola lee la lógica, las imágenes y el sonido de tus archivos.
 
-**Versión 1.0** · Title ID `SHGN00001` · Estado: ronda los 36 FPS en los combates del primer día con los relojes de fábrica, sin llegar a los 60 previstos, y da tirones (hasta 2,4 s) la primera vez que usa algo. El menú MODS, los dibujos de los botones y los controles «Por defecto» se han visto en la Vita con pulsaciones enviadas desde el PC; los otros dos repartos, solo en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
+**Versión 1.0.1** · Title ID `SHGN00001` · Estado: ronda los 36 FPS en los combates del primer día con los relojes de fábrica, sin llegar a los 60 previstos, y da tirones (hasta 2,4 s) la primera vez que usa algo. El menú MODS, los dibujos de los botones y los controles «Por defecto» se han visto en la Vita con pulsaciones enviadas desde el PC; los otros dos repartos, solo en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
 
 ### 🤖 Proyecto 100 % "vibecoded"
 Todo el código, las herramientas, las pruebas y la documentación los ha escrito una IA. El usuario dirige, prueba en la consola y da su opinión. Puede haber errores que nadie ha revisado a mano.
@@ -91,7 +91,7 @@ Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAM
 ## English
 A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. The console itself reads the logic, images and sound from your files.
 
-**Version 1.0.** Around 36 FPS in first-day combat on hardware with stock clocks, with stutters up to 2.4 s the first time something is used; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
+**Version 1.0.1.** Around 36 FPS in first-day combat on hardware with stock clocks, with stutters up to 2.4 s the first time something is used; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
 
 - **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** and **Claude Sonnet 5.6** (Anthropic) with Claude Code. The user directs and tests.
 - **Legal:** this project does not support piracy. The VPK contains no game code, data, music or text; the only game images are the presentation ones (icon, splash and loading screen), which belong to their authors. The optional PC-translated build does contain game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.

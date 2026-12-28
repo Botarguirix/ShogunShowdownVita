@@ -27,7 +27,11 @@ def recorta(im, tam):  # sin deformar: recorta lo que sobra por igual y ajusta e
     return im.resize(tam, Image.Resampling.LANCZOS, ((w - a) / 2, (h - b) / 2, (w + a) / 2, (h + b) / 2))
 
 
-guarda(abre('icono.png'), os.path.join(SAL, 'icon0.png'), (128, 128))
+# Icono: la consola lo recorta en circulo y escribe el nombre encima de la parte baja (desde y≈85),
+# asi que el logo va entre y 38 y 79, con 8 de margen a los lados (icono.png lo traia mas abajo y ancho).
+i = abre('fondo.png').crop((208, 0, 752, 544)).resize((128, 128), Image.Resampling.LANCZOS)
+i.alpha_composite(abre('logo.png').crop((0, 0, 780, 285)).resize((112, 41), Image.Resampling.LANCZOS), (8, 38))
+guarda(i, os.path.join(SAL, 'icon0.png'), (128, 128))
 guarda(abre('portada.png'), os.path.join(SAL, 'pic0.png'), (960, 544))
 f = recorta(abre('fondo.png'), (840, 500)); guarda(f, os.path.join(LIVE, 'bg.png'), (840, 500))
 # Boton: el logo arriba, porque la consola tapa la franja de abajo (y 121-153) con «Iniciar».

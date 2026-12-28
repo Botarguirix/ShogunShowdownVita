@@ -205,7 +205,7 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».
 
 ## Release pública: qué cumple de VitaComun4Claude (revisado el 27-12-2026)
-Publicada: `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0.5.0 sin resolver (60 FPS, tirones, partida completa sin probar). Antes, `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
+Publicada: `v1.0.1` (28-12-2026), solo cambia el icono. Antes, `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0.5.0 sin resolver (60 FPS, tirones, partida completa sin probar). Antes, `v0.5.0` (28-12-2026), con el VPK de jugar y el convertidor. Es el primer VPK público y la primera que no se marca como versión de prueba. La 00.14 y la 00.15 no se publicaron.
 | Regla | Estado |
 |---|---|
 | 30: solo herramientas, nada del juego | ✅ cumple. Con la versión máquina se podrá adjuntar un VPK de 1,7 MB |
@@ -213,4 +213,4 @@ Publicada: `v1.0.0` (28-12-2026), pedida por el usuario con los límites de la 0
 | 29: dos VPK | ✅ desde la 00.15: de jugar (`SHGN00001`) y de pruebas (`SHGN00002`), mismo programa. El de jugar no mira los archivos de prueba (comprobado dejándolos puestos) |
 | 26: carga con imagen y versión | ✅ desde la 00.15, en todos los arranques (el aviso de otra versión, solo 🖥️); la versión se lee de los archivos y, si no vale, dice cuál es. La pantalla inicial de volumen e idioma no aplica: el juego de PC no abre con un menú de configuración |
 | 28: `docs/CHECKPOINT.md` | hecho |
-| Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). Carga y LiveArea, ✅ vistas en la consola (0.5.0, 28-12-2026); el icono se ve, pero el círculo corta el nombre y el letrero lo tapa; la portada, sin ver (dura muy poco) |
+| Artes del usuario | 🖥️ en `recursos/arte`: icono, portada, LiveArea y carga (`tools/haz_livearea.py`). Carga y LiveArea, ✅ vistas en la consola (0.5.0, 28-12-2026); icono rehecho con `fondo` y `logo`, ✅ se lee entero (1.0.1); la portada, sin ver (dura muy poco) |
