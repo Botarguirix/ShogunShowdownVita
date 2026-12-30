@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "rt/guardado.h"
 #ifdef MAQUINA
 #include "rt/rt.h"
 #include "vm/cil.h"
@@ -40,11 +41,13 @@ static const char *kBase = "ux0:data/shogunshowdown";
 bool gPruebas = false;
 FILE *abrePrueba(const char *n) { return gPruebas ? fopen((std::string(kBase) + "/" + n).c_str(), "r") : nullptr; }
 
+static bool enJuego = false;   // ya hay un hilo que escribe
 void anota(const char *f, ...) {
     char b[1024];
     va_list v; va_start(v, f); int n = vsnprintf(b, sizeof b - 1, f, v); va_end(v);
     n = std::min(n, (int)sizeof b - 2); b[n++] = '\n';
     static bool primera = true;
+    if (enJuego && !strstr(b, "ERROR") && !strstr(b, "sin memoria") && !strstr(b, "sin capturar")) { guardado::anade("ux0:data/shogunshowdown/registro.txt", std::string(b, n)); return; }   // tampoco el registro hace esperar
     SceUID d = sceIoOpen("ux0:data/shogunshowdown/registro.txt", SCE_O_WRONLY | SCE_O_CREAT | (primera ? SCE_O_TRUNC : SCE_O_APPEND), 0666);
     primera = false;
     if (d >= 0) { sceIoWrite(d, b, n); sceIoClose(d); }
@@ -112,6 +115,8 @@ static int hiloAyuda(SceSize, void *) {
     sinDiminutos();
     for (;;) { SceUInt64 a = sceKernelGetProcessTimeWide(); const bool algo = audio::ayuda(); ayudaUs = ayudaUs + (sceKernelGetProcessTimeWide() - a); if (!algo) sceKernelDelayThread(5000); }
 }
+// Escribe partidas y registro en el nucleo 2: si la tarjeta tarda, el juego sigue.
+static int hiloGuardado(SceSize, void *) { for (;;) if (!guardado::paso()) sceKernelDelayThread(5000); }
 static int hiloSonido(SceSize, void *) {
     sinDiminutos();
     int p = sceAudioOutOpenPort(SCE_AUDIO_OUT_PORT_TYPE_BGM, 1024, 44100, SCE_AUDIO_OUT_MODE_STEREO);
@@ -148,7 +153,7 @@ int main() {
     sceKernelChangeThreadCpuAffinityMask(sceKernelGetThreadId(), SCE_KERNEL_CPU_MASK_USER_0);
     // Pruebas: opciones.txt con palabras sueltas (medir, corta).
     auto opcion = [](const char *k) { char b[256] = ""; if (FILE *f = abrePrueba("opciones.txt")) { b[fread(b, 1, sizeof b - 1, f)] = 0; fclose(f); } return strstr(b, k) != nullptr; };
-    verMando = opcion("mando"); pintaMide = opcion("medir"); if (opcion("corta")) vglUseLowPrecision(GL_TRUE);
+    verMando = opcion("mando"); pintaMide = opcion("medir"); if (gPruebas) audio::reloj = []() -> uint64_t { return sceKernelGetProcessTimeWide(); }; audio::liberaEnMezcla = opcion("sonidoviejo"); if (opcion("corta")) vglUseLowPrecision(GL_TRUE);
     if (!primeraVez(kBase, opcion("foto"))) { sceKernelExitProcess(0); return 0; }
     vglInitExtended(0, kAncho, kAlto, 16 * 1024 * 1024, SCE_GXM_MULTISAMPLE_NONE);
     primeraVezVuelve();
@@ -157,6 +162,7 @@ int main() {
     SceUInt64 t0 = sceKernelGetProcessTimeWide();
 #ifdef MAQUINA
     vm::carpetas = {"app0:logica", std::string(kBase) + "/ShogunShowdown_Data/Managed"};  // la logica se lee de las librerias del usuario
+    vm::iniciaAprendidas("app0:funciones.txt", std::string(kBase) + "/graficos/funciones.txt");  // se preparan poco a poco, ya con el juego en pantalla
 #endif
     Mundo w(std::string(kBase) + "/ShogunShowdown_Data");
     motorPartida = std::string(kBase) + "/partida";
@@ -194,15 +200,29 @@ int main() {
     int ultimo = sceDisplayGetVcount(), n = 0, perdidos = 0;
     SceUInt64 ini = sceKernelGetProcessTimeWide(), cpu = 0, cpuMax = 0, log = 0, logMax = 0, parte[4] = {};
     static Pintura pin;
-    int escena = 0;
+    int escena = 0; [[maybe_unused]] int adelN = 0; [[maybe_unused]] SceUInt64 adelUs = 0;
     while (!motorSalir) {
         leeMando();
         SceUInt64 a = sceKernelGetProcessTimeWide();
-        motorCuadro(1 / 60.f);  // paso fijo: 60 FPS exactos
-        SceUInt64 m = sceKernelGetProcessTimeWide() - a;
+#ifdef VIGILA
+        extern volatile uint64_t vigilaCuadro; void vigilaEmpieza(); void vigilaFin(int); static int vig = 0; if (!vig) vigilaEmpieza(); else vigilaFin(vig); vig++; vigilaCuadro = a;
+#endif
+        // 30 FPS fijos con el juego a su velocidad: dos pasos de 1/60 de logica por cada cuadro que se dibuja.
+        static int total = 0;  // pasos dados; las fotos y los botones de prueba cuentan igual que en PC
+        SceUInt64 m = 0;
+        for (int k = 0; k < 2; k++) {
+            const SceUInt64 q = sceKernelGetProcessTimeWide();
+            motorCuadro(1 / 60.f); ++total;
+            m += sceKernelGetProcessTimeWide() - q;
+            w.prepara();
+        }
         log += m; logMax = std::max(logMax, m);
-        w.prepara();
-        if (motorEscena() != escena) { escena = motorEscena(); subeTodo(); }
+        if (motorEscena() != escena) {
+            escena = motorEscena(); subeTodo();
+#ifdef MAQUINA
+            if (const int k = vm::guardaAprendidas()) anota("maquina: %d funciones nuevas apuntadas", k);
+#endif
+        }
         SceUInt64 m1 = sceKernelGetProcessTimeWide();
         juntaLuces(pin); juntaEfectos(pin); pin.compone(w); modsPinta(pin);
         SceUInt64 m2 = sceKernelGetProcessTimeWide();
@@ -210,13 +230,21 @@ int main() {
         SceUInt64 c = sceKernelGetProcessTimeWide() - a;
         parte[0] += m1 - a - m; parte[1] += m2 - m1; parte[2] += a + c - m2;
         cpu += c; cpuMax = std::max(cpuMax, c);
-        static int total = 0; pintaFoto(++total);
+        pintaFoto(total);
         SceUInt64 e0 = sceKernelGetProcessTimeWide(); primeraVezJuego(); vglSwapBuffers(GL_FALSE); parte[3] += sceKernelGetProcessTimeWide() - e0;
-        if (sceDisplayGetVcount() == ultimo) sceDisplayWaitVblankStart();  // 60 FPS fijos
+        while (sceDisplayGetVcount() - ultimo < 2) sceDisplayWaitVblankStart();  // un cuadro cada dos refrescos
         int ahora = sceDisplayGetVcount();
-        if (ahora - ultimo > 1) perdidos += ahora - ultimo - 1;
+        if (ahora - ultimo > 2) perdidos += ahora - ultimo - 2;
         ultimo = ahora;
+        if (total == 4) {
+            SceUID y = sceKernelCreateThread("guardado", hiloGuardado, 180, 64 * 1024, 0, SCE_KERNEL_CPU_MASK_USER_2, nullptr);
+            if (y >= 0 && sceKernelStartThread(y, 0, nullptr) >= 0) { guardado::empieza(); enJuego = true; }
+        }
         if (total == 4) primeraVezSuelta();  // ya se ve el juego
+#ifdef MAQUINA
+        // El hueco que deja libre el procesador mientras pinta la grafica se usa para tener listas las funciones que haran falta luego.
+        if (total > 4 && c < 27000) { const SceUInt64 q = sceKernelGetProcessTimeWide(); const int k = vm::adelanta([]() -> uint64_t { return sceKernelGetProcessTimeWide(); }, std::min<SceUInt64>(12000, 30000 - c)); adelN += k; adelUs += sceKernelGetProcessTimeWide() - q; }
+#endif
         n++;
         static int nf = 0; static SceUInt64 tf = 0; nf++; if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - tf >= 1000000) { modsFps = tf ? nf * 1e6f / (f - tf) : 0; tf = f; nf = 0; }
         if (SceUInt64 f = sceKernelGetProcessTimeWide(); f - ini > 5000000) {
@@ -224,17 +252,20 @@ int main() {
             anota("fps %.2f, CPU %.2f ms (max %.2f) de ellos logica %.2f (max %.2f), refrescos perdidos %d, %d tandas y %d puntos | t=%.1f s, %d guiones, %d corrutinas, %d excepciones, %u KiB en %u objetos, %d limpiezas",
                   n * 1e6 / (f - ini), cpu / 1000.0 / n, cpuMax / 1000.0, log / 1000.0 / n, logMax / 1000.0, perdidos, d.tandas, d.puntos, e.tiempo, e.guiones, e.corrutinas, e.errores, (unsigned)(e.bytes / 1024), (unsigned)e.objetos, e.limpiezas);
             anota("partes: prepara %.2f, compone %.2f, pinta %.2f, entrega %.2f ms | relojes CPU %d, bus %d, GPU %d, cruce %d MHz", parte[0] / 1000.0 / n, parte[1] / 1000.0 / n, parte[2] / 1000.0 / n, parte[3] / 1000.0 / n, scePowerGetArmClockFrequency(), scePowerGetBusClockFrequency(), scePowerGetGpuClockFrequency(), scePowerGetGpuXbarClockFrequency());
-            // Quien manda: si el procesador solo ya pasa de 16,7 ms, el; si no, y se pierden refrescos, la espera a la grafica.
+            // Quien manda: si el procesador solo ya pasa de 33,3 ms, el; si no, y se pierden refrescos, la espera a la grafica.
             const double tc = cpu / 1000.0 / n, te = parte[3] / 1000.0 / n;
-            anota("limite: %s%s%s", tc > 16.6 ? "[CPU-bound] hilo principal, casi todo en un nucleo" : "", tc > 16.6 && te > 5 ? " y " : "", te > 5 && perdidos > n / 50 ? "[GPU-bound] se espera a que acabe de pintar" : tc > 16.6 ? "" : perdidos > n / 50 ? "tirones sueltos (cargas)" : "ninguno, llega a tiempo");
+            anota("limite: %s%s%s", tc > 33.3 ? "[CPU-bound] hilo principal, casi todo en un nucleo" : "", tc > 33.3 && te > 5 && perdidos > n / 50 ? " y " : "", te > 5 && perdidos > n / 50 ? "[GPU-bound] se espera a que acabe de pintar" : tc > 33.3 ? "" : perdidos > n / 50 ? "tirones sueltos (cargas)" : "ninguno, llega a tiempo");
             for (auto &x : parte) x = 0;
+            if (adelN) anota("maquina: %d funciones adelantadas en %.0f ms", adelN, adelUs / 1000.0);
+            adelN = 0; adelUs = 0;
             if (pintaMide) { std::string t; for (double &x : pintaEtapa) { char b[16]; snprintf(b, sizeof b, " %.2f", x / n); t += b; x = 0; } anota("etapas:%s", t.c_str()); }
             anotaRecursos();
             if (const char *m = audio::aviso()) anota("AVISO %s", m);
+            if (const char *m = audio::picos()) anota("pico de sonido: %s", m);
             n = perdidos = 0; cpu = cpuMax = log = logMax = 0; ini = sceKernelGetProcessTimeWide();
         }
     }
-    anota("fin: el juego pidio salir");
+    anota("fin: el juego pidio salir"); guardado::vuelca();
     sceKernelExitProcess(0);
     return 0;
 }

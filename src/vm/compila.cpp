@@ -9,7 +9,7 @@
 #include "vm/vm.h"
 
 namespace vm {
-int funciones, operaciones;
+int funciones, operaciones, juntadas;
 namespace {
 constexpr bool P64 = sizeof(void *) == 8;
 Clas fam(Clas k) { return k == K_P || k == K_O ? (P64 ? K_I8 : K_I4) : k; }  // con que aritmetica se trata
@@ -233,6 +233,44 @@ struct Hace {
         if (x->virt()) { const Hueco &h = tabla(q)[ranura(t, x)]; rt = h.t; rm = h.m; return defDe(rt)->esValor(); }
         rt = t; rm = x; return defDe(t)->esValor();
     }
+    // Una funcion diminuta se copia dentro de quien la llama: sus casillas empiezan donde irian sus parametros, asi que basta con correrlas.
+    static bool cabeDentro(Fun *g) {
+        static int hondo = 0; static const bool no = getenv("SINJUNTAR");
+        if (no || g->enMarcha) return false;
+        if (g->tipo == F_SIN) {
+            Met *x = g->m; if (hondo > 6 || !x->rva || (x->impl & 0x1003) || (x->flags & 0x2000)) return false;
+            const Asm *l = x->de->a; const uint8_t *q = &l->b[l->off(x->rva)]; if ((q[0] & 3) != 2) { uint32_t z; memcpy(&z, q + 4, 4); if ((q[0] & 8) || z > 90) return false; }
+            hondo++; prepara(g); hondo--;
+        }
+        if (g->tipo != F_IL || g->reg || g->nops > 26) return false;
+        for (uint32_t i = 0; i < g->nops; i++) switch (g->ops[i].o) { case O_SWITCH: case O_TRY: case O_SAL: case O_FINF: case O_RELANZA: case O_LOCALLOC: return false; default: break; }
+        return true;
+    }
+    void ponLlamada(uint32_t b, Fun *g) {
+        if (!cabeDentro(g)) { pon(O_CALL, b).m.p = g; return; }
+        usaHasta(b + g->marco); if (b + g->marco > 60000) { falla("funcion demasiado grande"); return; }
+        const uint32_t n = g->nops; uint32_t sitio[28], p = (uint32_t)ops.size(); auto vuelta = [](int o) { return o >= O_RET && o <= O_RETV; };
+        auto nada = [&](const Op &q) { return q.o == O_NADA || (q.o == O_RET) || ((q.o == O_RET32 || q.o == O_RET64 || q.o == O_RETV) && q.a == 0); };   // no hay nada que mover
+        for (uint32_t i = 0; i < n; i++) { const Op &q = g->ops[i]; sitio[i] = p; p += !nada(q) + (vuelta(q.o) && i + 1 < n); }
+        sitio[n] = p; const uint16_t c = (uint16_t)b;
+        for (uint32_t i = 0; i < n; i++) {
+            Op q = g->ops[i]; const int o = q.o;
+            if (vuelta(o)) {
+                if (!nada(q)) { Op &r = pon(o == O_RET32 ? O_MOV32 : o == O_RET64 ? O_MOV64 : O_MOVV, b, q.a + b); if (o == O_RETV) r.m.u = q.m.u; }
+                if (i + 1 < n) pon(O_BR).m.u = p;
+                continue;
+            }
+            if (nada(q)) continue;
+            q.d += c; const bool aNum = o == O_CALLV || o == O_CALLIT, bNum = o == O_LGS || o == O_SGS || o == O_NUEVOMD || o == O_IDXMD || o == O_FTNV || o == O_FTNI;   // ahi a o b no son casillas
+            if (!aNum) q.a += c;
+            if (!bNum) q.b += c;
+            if (o == O_LEA || o == O_FL32 || o == O_FS32) q.m.u += b * 8; else if (o == O_FLS || o == O_FSS) q.m.z.a += b * 8;
+            else if (o >= O_BEQI && o <= O_BGEUI) q.m.z.a = sitio[q.m.z.a];
+            else if (o == O_BR || (o >= O_BT4 && o <= O_BF8) || (o >= O_EQ4 && o < O_BEQI && (o - O_EQ4) % 12 >= 6)) q.m.u = sitio[q.m.u];
+            ops.push_back(q);
+        }
+        barrera = ops.size(); ult = ~(size_t)0; juntadas++;
+    }
     void llama(uint32_t tk, bool virt) {
         const RefMet r = a->metodo(tk); if (!r.t) return;
         T *t = s(r.t); if (r.matriz) { matriz(t, r.matriz); return; }
@@ -250,26 +288,26 @@ struct Hace {
         T *ret = sustituye(x->ret, t->a, xa); usaHasta(b + std::max<uint32_t>(casillas(ret), 1));
         auto fuera = [&] { pila.resize(i0); pos.resize(i0); resultado(ret); };
         const bool orig = t->f == F_CLASE && esOriginal(t, x, m);
-        if (est) { Fun *g = usa(t, x, xa, orig); pon(O_CALL, b).m.p = g; fuera(); return; }
+        if (est) { ponLlamada(b, usa(t, x, xa, orig)); fuera(); return; }
         E q = pila[i0];
         if (con) {
             if (info(con)->k == K_O) { const uint32_t c1 = casilla(q, b); res(O_LD32 + P64, b, c1); q = E{K_O, C_N, 0, b, con, {}, nullptr}; }
             else {
                 T *rt; Met *rm; Ts rma;
-                if (enValor(con, t, x, rt, rm, rma)) { mueve(q, b); pon(O_CALL, b).m.p = usa(rt, rm, xa.empty() ? rma : xa); fuera(); return; }
+                if (enValor(con, t, x, rt, rm, rma)) { mueve(q, b); ponLlamada(b, usa(rt, rm, xa.empty() ? rma : xa)); fuera(); return; }
                 const uint32_t c1 = casilla(q, b); if (esNulable(con)) res(O_CAJAN, b, c1).m.p = nulable(con); else res(O_CAJA, b, c1).m.p = instancia(con);
                 q = E{K_O, C_N, 0, b, con, {}, nullptr};
             }
         }
         mueve(q, b);
-        if (d->esValor()) { pon(O_CALL, b).m.p = usa(t, x, xa, orig); fuera(); return; }
+        if (d->esValor()) { ponLlamada(b, usa(t, x, xa, orig)); fuera(); return; }
         const bool fijo = d->es("System.Type") || d->es("System.Array") || d->es("System.Delegate") || d->es("System.MulticastDelegate");
         if (virt && x->virt() && !(x->flags & 0x20) && !(fijo && tieneNativa(t, x, xa)) && !((d->flags & 0x100) && !d->interfaz())) {
             if (x->ngen) { falla("metodo virtual generico " + nombreMet(x)); return; }
             Op &z = pon(d->interfaz() ? O_CALLIT : O_CALLV, b, ranura(t, x)); z.m.p = d->interfaz() ? cl(t) : nullptr; fuera(); return;
         }
         if (virt) pon(O_NONULO, 0, b);
-        pon(O_CALL, b).m.p = usa(t, x, xa, orig); fuera();
+        ponLlamada(b, usa(t, x, xa, orig)); fuera();
     }
     static bool tieneNativa(T *t, Met *x, const Ts &xa) { return buscaNativa(t, x, xa) != nullptr; }
     void matriz(T *t, const char *nom) {
@@ -306,8 +344,8 @@ struct Hace {
             if (!g) { falla("texto nuevo"); return; }
             pon(P64 ? O_K64 : O_K32, b); pon(O_CALL, b).m.p = usa(t, g, {}); mete(K_O, t); return;
         }
-        if (val) { const uint32_t w = casillas(t); pon(O_ZERO, b).m.u = w; pon(O_LEA, b + w).m.u = b * 8; pon(O_CALL, b + w).m.p = usa(t, x, {}); meteT(t); if (info(t)->a <= C_I16) pila.back().ac = C_N; return; }
-        pon(O_NUEVO, b).m.p = instancia(t); pon(O_CALL, b + 1).m.p = usa(t, x, {}); mete(K_O, t);
+        if (val) { const uint32_t w = casillas(t); pon(O_ZERO, b).m.u = w; pon(O_LEA, b + w).m.u = b * 8; ponLlamada(b + w, usa(t, x, {})); meteT(t); if (info(t)->a <= C_I16) pila.back().ac = C_N; return; }
+        pon(O_NUEVO, b).m.p = instancia(t); ponLlamada(b + 1, usa(t, x, {})); mete(K_O, t);
     }
 
     // ---- regiones protegidas ----
@@ -539,6 +577,18 @@ const char *const kCortes[] = {"System.Reflection.", "System.Globalization.", "S
 const char *const kListas[] = {"GetComponents", "GetComponentsInChildren", "GetComponentsInParent", "FindObjectsOfType", "FindObjectsByType", "LoadAll", "ConvertObjects"};
 Met *ctorVacio(T *t) { Def *d = defDe(t); return d ? d->metodo(".ctor", 0) : nullptr; }
 bool cumple(T *a, const char *itf) { if (a->f != F_CLASE && a->f != F_PRIM) return false; for (T *i : itfsDe(a)) if (i->f == F_CLASE && i->a.size() == 1 && i->a[0] == a && i->d->es(itf)) return true; return false; }
+// Tablas con enteros como clave: donde estan sus piezas, para ir directo a ellas (corre.cpp).
+bool tablaEntera(Fun *f, const std::string &c) {
+    if (f->original || c != "System.Collections.Generic.Dictionary`2" || !(f->t->a[0]->es(P_I4) || f->t->a[0]->es(P_U4))) return false;
+    const bool busca = !strcmp(f->m->nombre, "FindEntry"); if (!busca && strcmp(f->m->nombre, "TryInsert")) return false;
+    Dicc d{}; int hay = 0; Info *i = info(f->t); dispone(i); T *en = nullptr;
+    for (auto &x : i->cam) { const char *n = x.c->nombre; uint32_t *q = !strcmp(n, "_buckets") ? &d.cubos : !strcmp(n, "_entries") ? &d.entradas : !strcmp(n, "_count") ? &d.cuenta : !strcmp(n, "_freeCount") ? &d.libres : !strcmp(n, "_version") ? &d.version : !strcmp(n, "_comparer") ? &d.compara : nullptr; if (q) { *q = x.o; hay++; } if (q == &d.entradas) en = x.t->e; }
+    if (hay != 6 || !en) return false;
+    Info *j = info(en); dispone(j); d.tam = j->tam;
+    for (auto &x : j->cam) { const char *n = x.c->nombre; uint32_t *q = !strcmp(n, "hashCode") ? &d.codigo : !strcmp(n, "next") ? &d.sig : !strcmp(n, "key") ? &d.clave : !strcmp(n, "value") ? &d.valor : nullptr; if (q) { *q = x.o; hay++; } }
+    if (hay != 10) return false;
+    d.tv = tamEn(f->t->a[1]); f->dic = new Dicc(d); f->salto = usa(f->t, f->m, f->ma, true); f->tipo = busca ? F_BUSCA : F_METE; return true;
+}
 // Metodos que la biblioteca original resuelve mirando los tipos en marcha.
 bool especial(Fun *f, const std::string &c) {
     const char *n = f->m->nombre; auto crea = [&](T *t) { Met *k = ctorVacio(t); if (!k) return false; f->tipo = F_CREA; f->x = t; f->salto = usa(t, k, {}); instancia(t); return true; };
@@ -565,14 +615,16 @@ Fun *usa(T *t, Met *m, const Ts &ma, bool original) {
     f = new Fun(); f->t = t; f->m = m; f->ma = ma; f->original = original; Def *d = defDe(t); f->desempaca = d && d->esValor() && !m->estatico(); return f;
 }
 void prepara(Fun *f) {
-    if (f->tipo != F_SIN) return;
+    if (f->tipo != F_SIN || f->enMarcha) return;
+    struct Marcha { Fun *f; Marcha(Fun *f) : f(f) { f->enMarcha = true; } ~Marcha() { f->enMarcha = false; } } marcha(f);
     static const bool ver = getenv("VERVM"); if (ver) { printf("prepara %s::%s\n", texto(f->t).c_str(), f->m->nombre); fflush(stdout); }
-    const std::string antes = fallo; fallo.clear(); firma(f->m); Met *m = f->m; T *t = f->t; Def *d = defDe(t); const std::string c = d->completo(); funciones++;
+    const std::string antes = fallo; fallo.clear(); if (alPreparar) alPreparar(f);
+    firma(f->m); Met *m = f->m; T *t = f->t; Def *d = defDe(t); const std::string c = d->completo(); funciones++;
     uint32_t n = !m->estatico(); for (T *p : m->pars) n += casillas(sustituye(p, t->a, f->ma));
     T *r = sustituye(m->ret, t->a, f->ma); f->nargs = (uint16_t)n; f->nret = (uint16_t)(r->es(P_VOID) ? 0 : casillas(r)); f->kret = info(r)->k; f->aret = info(r)->a;
     if (f->ma.size() == 1 && !strncmp(d->ns, "UnityEngine", 11)) for (const char *x : kListas) if (!strcmp(x, m->nombre)) instancia(hazDe(F_SZ, f->ma[0]));
     auto lista = [&] { fallo = antes; };
-    if (especial(f, c)) return lista();
+    if (tablaEntera(f, c) || especial(f, c)) return lista();
     cargaSustitutos();
     if (!f->original && f->ma.empty() && strcmp(m->nombre, ".cctor")) { auto i = sustitutos.find(san(c) + "::" + m->nombre); if (i != sustitutos.end() && i->second.m != m) { f->tipo = F_SALTO; f->salto = usa(i->second.t, i->second.m, {}); return lista(); } }
     if (Nativa q = Hace::buscaNativa(t, m, f->ma)) { f->nat = q; for (T *x : t->a) f->extra.push_back(cl(x)); for (T *x : f->ma) f->extra.push_back(cl(x)); f->tipo = F_NAT; return lista(); }

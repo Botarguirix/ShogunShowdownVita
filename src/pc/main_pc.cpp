@@ -1,4 +1,6 @@
 // Version de PC sin ventana: ejecuta el juego un numero de cuadros y guarda capturas BMP.
+#include <atomic>
+#include <thread>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -6,7 +8,9 @@
 #include <cstdio>
 #include <cstring>
 
+#include "rt/guardado.h"
 #ifdef MAQUINA
+#include "rt/guardado.h"
 #include "rt/rt.h"
 #include "vm/cil.h"
 #include "vm/vm.h"
@@ -76,6 +80,9 @@ static bool captura(Mundo &w, const char *ruta, bool cuenta) {
 }
 
 void perfila();
+#ifdef VMPERF
+namespace vm { void costesDe(bool ver); }
+#endif
 int main(int argc, char **argv) {
     if (getenv("PERFIL")) perfila();
     if (getenv("PINTA")) pintaQue = atoi(getenv("PINTA"));
@@ -99,6 +106,7 @@ int main(int argc, char **argv) {
     }
 #ifdef MAQUINA
     vm::carpetas = {getenv("PROPIAS") ? getenv("PROPIAS") : "build/cs", std::string(argv[1]) + "/Managed"};  // la logica se lee de las librerias del juego
+    if (getenv("FUNCIONES") || getenv("APRENDE")) vm::iniciaAprendidas(getenv("FUNCIONES") ? getenv("FUNCIONES") : "", getenv("APRENDE") ? getenv("APRENDE") : "");  // ADELANTA=us por cuadro
     if (getenv("LIBRERIAS")) atexit([] { std::string l; const size_t n = vm::bytesLibrerias(&l); printf("librerias: %.1f MiB, %d funciones, %d operaciones: %s\n", n / 1048576.0, vm::funciones, vm::operaciones, l.c_str()); });
 #endif
     Mundo w(argv[1]);
@@ -115,12 +123,24 @@ int main(int argc, char **argv) {
         if (getenv("LIMPIA_SIEMPRE")) motorLimiteMemoria = 0;
         bool traza = getenv("TRAZA") != nullptr;
         std::map<int, std::string> antes;
+        guardado::empieza(); std::atomic<bool> acaba{false};   // como en la Vita: guarda un hilo aparte. TARJETA=ms: imita una tarjeta lenta
+        std::thread escritor([&] { const int lenta = getenv("TARJETA") ? atoi(getenv("TARJETA")) : 0; while (!acaba) { if (guardado::paso()) std::this_thread::sleep_for(std::chrono::milliseconds(lenta)); else std::this_thread::sleep_for(std::chrono::milliseconds(2)); } });
         motorInicia(w, atoi(argv[2] + 5));
         for (int i = 1; i <= avance && !motorSalir; i++) {
+#ifdef MAQUINA
+            if (getenv("ADELANTA")) vm::adelanta([]() -> uint64_t { return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }, atoi(getenv("ADELANTA")));
+            const int fa = vm::funciones;
+#endif
             auto t0 = std::chrono::steady_clock::now();
             motorCuadro(1 / 60.f);
+#ifdef MAQUINA
+            if (getenv("TIEMPOS") && vm::funciones - fa > 20) printf("cuadro %d: %d funciones nuevas\n", i, vm::funciones - fa);
+#endif
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
             if (getenv("TIEMPOS") && ms > 2) printf("cuadro %d: %.1f ms\n", i, ms);
+#ifdef VMPERF
+            vm::costesDe(i > 2 && ms > atof(getenv("TIEMPOS")));   // TIEMPOS=ms: desglosa los cuadros mas largos
+#endif
             static int16_t son[4096 * 2]; static const int kSon = getenv("RITMO") ? std::min(4096, 44100 / std::max(11, atoi(getenv("RITMO")))) : 735;  // RITMO=40: el sonido avanza como si fuera a 40 FPS
             audio::mezcla(son, kSon);
             if (const char *m = audio::aviso()) printf("AVISO %s (cuadro %d)\n", m, i);
@@ -130,6 +150,7 @@ int main(int argc, char **argv) {
             w.prepara();
             for (const Dibujo &g : w.dibujos) if (const Dibujable *d = dynamic_cast<const Dibujable *>(g.c)) if (antes[d->id] != d->img->nombre) { printf("T %d %s %s\n", i, d->nodo->nombre.c_str(), d->img->nombre.c_str()); antes[d->id] = d->img->nombre; }
         }
+        acaba = true; escritor.join(); guardado::vuelca();
         EstadoMotor e = motorEstado();
         printf("logica: %d guiones, %d omitidos, %d corrutinas, %d excepciones, t=%.3f, %.1f KiB en %zu objetos, %d limpiezas%s\n", e.guiones, e.omitidos, e.corrutinas, e.errores, e.tiempo, e.bytes / 1024.0, e.objetos, e.limpiezas, motorSalir ? ", SALIR" : "");
     }
@@ -139,6 +160,9 @@ int main(int argc, char **argv) {
         p(4, d + 36); p(24, 44100); p(28, 176400); h[32] = 4; h[34] = 16; memcpy(h + 36, "data", 4); p(40, d);
         fseek(wav, 0, SEEK_SET); fwrite(h, 1, 44, wav); fclose(wav);
     }
+#ifdef MAQUINA
+    printf("funciones apuntadas: %d\n", vm::guardaAprendidas());
+#endif
     bool ok = captura(w, argv[3], true);
     for (auto &a : w.avisos) printf("AVISO %s\n", a.c_str());
     printf("archivos en memoria: %.1f MiB, avisos: %zu\n", w.bytesArchivos() / 1048576.0, w.avisos.size());

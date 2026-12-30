@@ -22,10 +22,10 @@ public static class Ensayo {
     static int Prof(int n) { try { if (n == 0) throw new Fallo(7); return Prof(n - 1) + 1; } finally { cuenta++; } }
     static int Bucle() { int r = 0; for (int i = 0; i < 6; i++) { try { if (i == 1) continue; if (i == 4) break; try { if (i == 3) throw new InvalidOperationException(); r += 10; } catch (InvalidOperationException) { r += 1000; continue; } finally { r += 1; } } finally { r += 100; } } return r; }
     static int Relanza() { int r = 1; try { try { object o = null; o.ToString(); } catch (NullReferenceException) { r = r * 3 + 1; throw; } finally { r *= 5; } } catch (Exception e) { r += e is NullReferenceException ? 1000 : 1; } return r; }
-    static int Que(Func<int> f) { try { return f(); } catch (DivideByZeroException) { return -1; } catch (IndexOutOfRangeException) { return -2; } catch (InvalidCastException) { return -3; } catch (OverflowException) { return -4; } catch (KeyNotFoundException) { return -5; } catch (ArgumentException) { return -6; } catch (Fallo e) { return -100 - e.n; } }
+    static int Que(Func<int> f) { try { return f(); } catch (DivideByZeroException) { return -1; } catch (NullReferenceException) { return -7; } catch (IndexOutOfRangeException) { return -2; } catch (InvalidCastException) { return -3; } catch (OverflowException) { return -4; } catch (KeyNotFoundException) { return -5; } catch (ArgumentException) { return -6; } catch (Fallo e) { return -100 - e.n; } catch (Exception) { return -8; } }
     static long Mezcla(long h, long v) { return h * 1000003 ^ v; }
 
-    public const int Casos = 40;
+    public const int Casos = 43;
     public static long Caso(int q, int n) {
         long h = q * 31 + 7; cuenta = 0;
         switch (q) {
@@ -68,8 +68,17 @@ public static class Ensayo {
             case 36: { var l = tabla.ToList(); int s = 0; try { foreach (int x in l) { s += x; if (x == 4) l.Add(1); } } catch (InvalidOperationException) { s += 1000; } l.RemoveAll(x => x == 1); return s * 10 + l.Count + l.FindIndex(x => x == 9) + (l.Contains(6) ? 100 : 0) + l.BinarySearch(3); }
             case 37: { Type a = typeof(Hija), b = new Nieta().GetType(); return (a == b ? 1 : 0) + (a.IsAssignableFrom(b) ? 2 : 0) + (b.IsAssignableFrom(a) ? 4 : 0) + b.Name.Length * 10 + (typeof(List<int>) == typeof(List<string>) ? 100 : 0) + (typeof(IEnumerable<object>).IsAssignableFrom(typeof(List<string>)) ? 1000 : 0); }
             case 38: { unsafe { int* p = stackalloc int[10]; for (int i = 0; i < 10; i++) p[i] = i * n; int s = 0; for (int* z = p; z < p + 10; z++) s = s * 3 + *z; fixed (int* t = tabla) s += t[4]; return s + sizeof(Caja); } }
+            case 39: { var d = new Dictionary<int, long>(); for (int i = 0; i < n * 7; i++) d[i * 7919 - 20000] = i; for (int i = 0; i < n * 7; i += 3) d.Remove(i * 7919 - 20000); for (int i = 0; i < n * 5; i++) d[-i] = i * 3; int r = Que(() => { d.Add(-1, 4); return 1; }); d[-1] += 5; int k = 0; foreach (var p in d) { h = Mezcla(h, p.Key); h = Mezcla(h, p.Value); if (++k > 60) break; } long z; return Mezcla(h, d.Count * 10 + r + (d.TryGetValue(int.MinValue, out z) ? 1 : 0) + (d.ContainsKey(-20000) ? 2 : 0)); }
+            case 40: { var d = new Dictionary<uint, Caja3>(); for (uint i = 0; i < n * 20; i++) { uint c = i * 2654435761u; if (!d.ContainsKey(c)) d.Add(c, new Caja3 { a = i, b = (byte)i, c = i * 0.5 }); } d.Clear(); for (uint i = 0; i < n + 3; i++) d[i ^ 0x80000000u] = new Caja3 { a = i, c = 2 }; foreach (var p in d) h = Mezcla(h, p.Key + p.Value.a + (long)p.Value.c + p.Value.b); Dictionary<int, int> nada = null; var v = new Dictionary<int, int>(new Pares()); v[2] = 1; v[4] = 7; v[3] = 9; return Mezcla(h, v.Count * 100 + v[8] + Que(() => nada[1]) * 10 + Que(() => new Dictionary<uint, int>()[3u]) * 1000); }
+            case 41: { string a = new string('q', n), b = new string('q', n), c = b + "z", e = null; h = (a == b ? 1 : 0) + (a == c ? 2 : 0) + (a != e ? 4 : 0) + (string.Equals(e, null) ? 8 : 0) + (c.Equals((object)(a + "z")) ? 16 : 0) + ("".Equals(a.Substring(n)) ? 32 : 0); for (int i = 0; i < n + 4; i++) { int x = i; h = Mezcla(h, Chica(ref x, i) + Suma2(x, Mayor(i, 5)) + Que(() => Nada(i > 3 ? null : a))); } return h; }
             default: { string[] v = { "uno", "dos", "tres", "cuatro" }; Array.Sort(v, (a, b) => a.Length != b.Length ? a.Length - b.Length : string.CompareOrdinal(a, b)); foreach (string s in v) h = Mezcla(h, s[0]); return h; }
         }
     }
+    struct Caja3 { public uint a; public byte b; public double c; }
+    class Pares : IEqualityComparer<int> { public bool Equals(int a, int b) => a % 2 == b % 2; public int GetHashCode(int a) => a % 2; }
+    static int Chica(ref int x, int i) { int nuevo; if (i % 2 == 0) { x += 3; return x; } nuevo = x; x = -nuevo; return nuevo; }   // pequenas: se copian dentro de quien las llama
+    static int Suma2(int a, int b) { int t = 0; t += a; t += b; return t; }
+    static int Mayor(int a, int b) => a > b ? a : b;
+    static int Nada(string s) => s.Length;
     public static long Carga(int n) { long h = 1; var v = new int[64]; for (int i = 0; i < n; i++) { v[i & 63] += i ^ (int)h; h = h * 31 + v[(i * 7) & 63]; if ((h & 1) == 0) h++; } return h; }
 }

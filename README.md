@@ -5,7 +5,7 @@
 ## Español
 Motor propio para PS Vita (no es un emulador) que ejecuta **tu copia legal** de *Shogun Showdown*. La propia consola lee la lógica, las imágenes y el sonido de tus archivos.
 
-**Versión 1.0.2** · Title ID `SHGN00001` · Estado: ronda los 36 FPS en los combates del primer día con los relojes de fábrica, sin llegar a los 60 previstos, y da tirones (hasta 2,4 s) la primera vez que usa algo. El menú MODS, los dibujos de los botones y los controles «Por defecto» se han visto en la Vita con pulsaciones enviadas desde el PC; los otros dos repartos, solo en PC y en el emulador Vita3K. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
+**Versión 1.0.3** · Title ID `SHGN00001` · Estado: el juego va fijado a 30 FPS. En una partida automática corta (Vita PCH-2000, relojes de fábrica) esta versión pública se queda en unos **27 FPS de mediana, con bajones a 14**; la traducida desde el PC se mantiene en unos 30. Corrige un fallo que podía cerrar el juego de golpe. No se ha probado una partida completa en la Vita. Detalles en [ROADMAP](docs/ROADMAP.md).
 
 ### 🤖 Proyecto 100 % "vibecoded"
 Todo el código, las herramientas, las pruebas y la documentación los ha escrito una IA. El usuario dirige, prueba en la consola y da su opinión. Puede haber errores que nadie ha revisado a mano.
@@ -43,7 +43,7 @@ Get-FileHash "C:\Program Files (x86)\Steam\steamapps\common\Shogun Showdown\Shog
 
 Después se pueden borrar `UnityPlayer.dll` y los archivos `*.assets.resS`. La carpeta `Managed` hace falta siempre.
 
-**Versión traducida o «personal» (opcional, desde el PC):** lleva la lógica del juego traducida a partir de tu copia, así que no se comparte. No se ha probado en la Vita con las versiones 1.0 a 1.0.2. Necesita los programas de [Qué instalar](docs/HERRAMIENTAS.md#1-qué-instalar).
+**Versión traducida o «personal» (opcional, desde el PC):** lleva la lógica del juego traducida a partir de tu copia, así que no se comparte. El camino de `CONVERTIR.bat` no se ha probado en la Vita desde antes de la 1.0.
 1. Descarga el zip de [Releases](https://github.com/Botarguirix/ShogunShowdownVita/releases), descomprímelo y haz doble clic en `CONVERTIR.bat`. Si el juego no está en la carpeta normal de Steam, arrastra la carpeta `Shogun Showdown` encima. Puede tardar cerca de media hora y no cambia nada en la carpeta del juego. Por órdenes: `pwsh tools/convierte.ps1 -Juego "C:\...\Shogun Showdown"`.
 2. Instala `build\personal\shogun.vpk` con VitaShell.
 3. Copia la carpeta `shogunshowdown` de `build\personal\ux0_data` dentro de `ux0:data/`.
@@ -95,13 +95,13 @@ Cómo generar todo y usar cada herramienta: **[docs/HERRAMIENTAS.md](docs/HERRAM
 ## English
 A custom PS Vita engine (not an emulator) that runs **your own legal copy** of *Shogun Showdown*. The console itself reads the logic, images and sound from your files.
 
-**Version 1.0.2.** Around 36 FPS in first-day combat on hardware with stock clocks, with stutters up to 2.4 s the first time something is used; the 60 FPS target is not reached yet and a full run has not been tested on the console. The MODS menu, button art and default controls have been seen on a Vita using input sent from the PC; the other two layouts only on PC and in the Vita3K emulator.
+**Version 1.0.3.** The game is now locked to 30 FPS. In a short automated run on a PCH-2000 at stock clocks this public build reaches about **27 FPS median, dropping to 14**; the optional PC-translated build holds about 30. Fixes a bug that could crash the game at random. A full run has not been tested on the console.
 
 - **100 % vibecoded:** all code, tools, tests and docs were written by **Claude Opus 5.6** and **Claude Sonnet 5.6** (Anthropic) with Claude Code. The user directs and tests.
 - **Legal:** this project does not support piracy. The VPK contains no game code, data, music or text; the only game images are the presentation ones (icon, splash and loading screen), which belong to their authors. The optional PC-translated build does contain game logic and is for your personal use only. Not affiliated with the game's authors, Steam or Sony.
 - **Required version:** Steam App ID 2084000, version 1.0.2.1, build 20620547 (hash above).
 - **Install:** install `shogun.vpk`, copy the **contents** of your Steam `Shogun Showdown` folder into `ux0:data/shogunshowdown/` and open the game; the first launch prepares sound and images (about a minute and a half).
-- **Optional translated build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), double-click `CONVERTIR.bat` (or drop the game folder onto it), install `build\personal\shogun.vpk` and copy `shogunshowdown` from `build\personal\ux0_data` into `ux0:data/`. This personal VPK contains game logic (do not share it) and has not been tested on a console with 1.0 to 1.0.2. Optional own art: put `icono.png`, `portada.png`, `fondo.png`, `logo.png` or `carga.png` in an `imagenes` folder next to `CONVERTIR.bat`. `ur0:data/libshacccg.suprx` is required.
+- **Optional translated build:** install the tools listed in [docs/HERRAMIENTAS.md](docs/HERRAMIENTAS.md) (Spanish), double-click `CONVERTIR.bat` (or drop the game folder onto it), install `build\personal\shogun.vpk` and copy `shogunshowdown` from `build\personal\ux0_data` into `ux0:data/`. This personal VPK contains game logic (do not share it) and has not been tested on a console through `CONVERTIR.bat` since before 1.0. Optional own art: put `icono.png`, `portada.png`, `fondo.png`, `logo.png` or `carga.png` in an `imagenes` folder next to `CONVERTIR.bat`. `ur0:data/libshacccg.suprx` is required.
 - **MODS menu:** hold SELECT and press START. Fonts (original, 4 system fonts, 15 bundled under SIL OFL 1.1, or your own `.ttf` in `ux0:data/shogunshowdown/fuentes/`), optional visual cuts, touch and FPS counter. Everything defaults to "Original" and no option changes gameplay.
 - **Controls:** L / R move, D-pad or left stick selects, SELECT opens the map, touch the screen for info (right stick up if touch is off in MODS). In the "Legacy" layout, hold △ to grab a tile and press L + R for info if touch is off.
 - **Clocks:** the port never changes them; raising them is your choice and means more heat and wear.

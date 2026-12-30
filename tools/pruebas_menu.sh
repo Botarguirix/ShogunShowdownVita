@@ -1,12 +1,12 @@
 #!/bin/bash
-# Recorre el menu en PC con pulsaciones, todo a la vez. Deja imagenes en work/capturas y registros en work/pr.
+# Recorre el menu en PC con pulsaciones, todo a la vez. Deja imagenes en work/capturas y registros en work/pr.  Con EXE=build/pc/shogun_vm.exe usa la version maquina y apunta sus funciones en work/pr/<nombre>.fun.
 cd "$(dirname "$0")/.."; PY="${PYTHON:-$(py -3 -c "import sys;print(sys.executable)" | tr -d "\r")}"
 D="${SHOGUN_DATOS:-C:/Program Files (x86)/Steam/steamapps/common/Shogun Showdown/ShogunShowdown_Data}"; mkdir -p work/capturas work/pr
 prueba() { # nombre idioma fotos cuadros pulsaciones...
   n=$1; i=$2; fo=$3; c=$4; shift 4
   [ "$n" = "${n#=}" ] && rm -rf work/pr/$n; n=${n#=}; mkdir -p work/pr/$n   # con "=" delante se conserva la partida anterior
   $PY tools/pulsa.py work/pr/$n.txt 150 30 "$@" >/dev/null
-  PILA=1 PARTIDA=work/pr/$n BOTONES=work/pr/$n.txt FOTOS=$fo IDIOMA=$i timeout 100 build/pc/shogun_pc.exe "$D" level0 work/capturas/$n.bmp $c 2>&1 | $PY tools/pila.py > work/pr/$n.log; $PY tools/mosaico.py $n $fo; }
+  PILA=1 PARTIDA=work/pr/$n BOTONES=work/pr/$n.txt FOTOS=$fo IDIOMA=$i APRENDE=${EXE:+work/pr/$n.fun} timeout 100 "${EXE:-build/pc/shogun_pc.exe}" "$D" level0 work/capturas/$n.bmp $c 2>&1 | $PY tools/pila.py > work/pr/$n.log; $PY tools/mosaico.py $n $fo; }
 ( prueba son es 260,320,410,500,590,680 720 x nada abajo x abajo x nada der*3 abajo der*2 o nada o
   cp work/capturas/son.png work/capturas/son1.png; cp work/pr/son.log work/pr/son1.log; prueba =son en 140,260,320 330 x nada abajo x abajo x nada   # segunda vez: debe recordar lo guardado
   rm -rf work/pr/bor; cp -r work/pr/son work/pr/bor; prueba =bor es 470,590,650,690,780,900 910 x nada abajo x abajo*4 x nada abajo*4 x nada abajo x ) &   # borra la partida: no debe quedar ningun archivo

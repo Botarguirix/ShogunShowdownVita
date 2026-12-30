@@ -173,6 +173,18 @@ int tardes() { return Voz::tarde.exchange(0); }
 using PVoz = std::shared_ptr<Voz>;
 static std::mutex cVoces; static std::vector<PVoz> encargos;  // las que el ayudante tiene que ir llenando
 static std::vector<Pista> porHacer;
+// Cerrar un sonido (archivo y descodificador) puede esperar a la tarjeta: con ayudante, los acabados los cierra el, no la mezcla.
+static std::vector<PVoz> muertas;
+uint64_t (*reloj)() = nullptr;
+bool liberaEnMezcla = false;
+struct Pico { unsigned total = 0, ordenes = 0, voces = 0, cierra = 0, resto = 0; int nOrdenes = 0, nVoces = 0, nCierra = 0; };
+static Pico pico; static std::mutex cPico;
+const char *picos() {
+    static char b[200]; Pico p; { std::lock_guard<std::mutex> g(cPico); p = pico; pico = Pico(); }
+    if (p.total < 1400) return nullptr;
+    snprintf(b, sizeof b, "vuelta de %u us: ordenes %u (%d), voces %u (%d), cerrar %u (%d), filtro y salida %u", p.total, p.ordenes, p.nOrdenes, p.voces, p.nVoces, p.cierra, p.nCierra, p.resto);
+    return b;
+}
 struct Orden { enum { Toca, Una, Para, Vol, Bucle } que; const void *fuente; Pista p; float v; bool bucle, musica; int turno; };
 static std::mutex cerrojo;
 static std::vector<Orden> ordenes;
@@ -195,6 +207,7 @@ void corte(float hz, float s) { std::lock_guard<std::mutex> g(cerrojo); corteFin
 static PVoz previa;
 bool ayuda() {
     hayAyudante = true;
+    { static std::vector<PVoz> fin; { std::lock_guard<std::mutex> g(cVoces); fin.swap(muertas); } fin.clear(); }  // se cierran aqui, sin cerrojo
     PVoz v; size_t peor = kReserva;
     {
         std::lock_guard<std::mutex> g(cVoces);
@@ -237,14 +250,22 @@ void mezcla(int16_t *sal, int n) {
     static std::vector<float> mz, mu; static std::vector<Orden> o;
     static float fc = 22000, fcPaso = 0; static int corteV = 0;
     float g[3]; float meta, dur; int cn; o.clear();
+    Pico yo; const uint64_t t0 = reloj ? reloj() : 0;
     {
         std::lock_guard<std::mutex> l(cerrojo);
         o.swap(ordenes);
         for (int i = 0; i < 3; i++) g[i] = gdB[i] <= -80 ? 0 : std::pow(10.f, gdB[i] / 20);
         meta = corteFin; dur = cortePaso; cn = corteN;
     }
+    // Quita una voz de la lista; si hay ayudante, la ultima referencia se la queda el.
+    auto saca = [&](size_t i) {
+        const uint64_t a = reloj ? reloj() : 0;
+        if (hayAyudante && !liberaEnMezcla) { std::lock_guard<std::mutex> l(cVoces); muertas.push_back(std::move(voces[i])); }
+        voces.erase(voces.begin() + i);
+        if (reloj) { yo.cierra += (unsigned)(reloj() - a); yo.nCierra++; }
+    };
     auto acaba = [&](Voz *v) { v->fuera = true; if (v->turno) { std::lock_guard<std::mutex> l(cerrojo); Estado &e = estados[v->fuente]; e.acabado = std::max(e.acabado, v->turno); } };
-    auto quita = [&](const void *f) { for (size_t i = 0; i < voces.size();) if (!voces[i]->suelta && voces[i]->fuente == f) { voces[i]->fuera = true; voces.erase(voces.begin() + i); } else i++; };
+    auto quita = [&](const void *f) { for (size_t i = 0; i < voces.size();) if (!voces[i]->suelta && voces[i]->fuente == f) { voces[i]->fuera = true; saca(i); } else i++; };
     for (Orden &x : o) {
         if (x.que == Orden::Bucle) { for (auto &v : voces) if (!v->suelta && v->fuente == x.fuente) v->bucle = x.bucle; continue; }
         if (x.que == Orden::Para || x.que == Orden::Toca) quita(x.fuente);
@@ -256,15 +277,17 @@ void mezcla(int16_t *sal, int n) {
             if (hayAyudante) { std::lock_guard<std::mutex> l(cVoces); encargos.push_back(v); }
             else if (!v->abre()) { fallo = "no se pudo abrir un sonido"; acaba(v.get()); continue; }
         }
-        if (voces.size() >= 24) for (size_t i = 0; i < voces.size(); i++) if (voces[i]->suelta) { voces[i]->fuera = true; voces.erase(voces.begin() + i); break; }
+        if (voces.size() >= 24) for (size_t i = 0; i < voces.size(); i++) if (voces[i]->suelta) { voces[i]->fuera = true; saca(i); break; }
         voces.push_back(std::move(v));
     }
+    const uint64_t t1 = reloj ? reloj() : 0; yo.nOrdenes = (int)o.size();
     { std::lock_guard<std::mutex> l(cerrojo); for (auto &v : voces) { auto e = estados.find(v->fuente); v->volF = e == estados.end() ? 0 : e->second.vol; } }
     mz.assign(n * 2, 0.f); mu.assign(n * 2, 0.f);
     for (size_t i = 0; i < voces.size();) {
         Voz &v = *voces[i];
-        if (v.suma(v.musica ? mu.data() : mz.data(), v.vol * v.volF * g[0] * g[v.musica ? 1 : 2], n)) i++; else { acaba(&v); voces.erase(voces.begin() + i); }
+        if (v.suma(v.musica ? mu.data() : mz.data(), v.vol * v.volF * g[0] * g[v.musica ? 1 : 2], n)) i++; else { acaba(&v); saca(i); }
     }
+    const uint64_t t2 = reloj ? reloj() : 0; yo.nVoces = (int)voces.size();
     if (cn != corteV) { corteV = cn; fcPaso = dur > 0 ? (meta - fc) / (dur * kSalida) * n : 0; if (dur <= 0) fc = meta; }
     if (fc != meta) { fc += fcPaso; if ((fcPaso > 0) == (fc > meta) || fcPaso == 0) fc = meta; }
     if (fc < 21000) {  // paso bajo de segundo orden, resonancia 1
@@ -274,5 +297,9 @@ void mezcla(int16_t *sal, int n) {
         for (int i = 0; i < n * 2; i++) { float *s = z[i & 1], x = mu[i], y = b0 * x + s[0]; s[0] = b1 * x - a1 * y + s[1]; s[1] = b0 * x - a2 * y; mu[i] = y; }
     }
     aSalida(sal, mz.data(), mu.data(), n * 2);
+    if (reloj) {
+        const uint64_t t3 = reloj(); yo.total = (unsigned)(t3 - t0); yo.ordenes = (unsigned)(t1 - t0); yo.voces = (unsigned)(t2 - t1); yo.resto = (unsigned)(t3 - t2);
+        std::lock_guard<std::mutex> l(cPico); if (yo.total > pico.total) pico = yo;
+    }
 }
 }

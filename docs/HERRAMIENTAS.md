@@ -3,6 +3,8 @@
 Todo se ejecuta desde la carpeta del proyecto. Las órdenes `bash …` van en Git Bash; las `pwsh …`, en PowerShell 7.
 Nada de esto cambia la carpeta del juego. Lo que se genera va a `build/` y `work/`, que **no se suben ni se comparten**: llevan partes del juego.
 
+**Hilos (vitasdk):** enlazar `-Wl,--whole-archive pthread -Wl,--no-whole-archive`. Sin eso `std::mutex` no bloquea y `shared_ptr` cuenta sin protección, sin ningún aviso. Se ve con `arm-vita-eabi-nm programa | grep pthread_mutex_lock`: debe salir `T`, no `w`.
+
 ## 1. Qué instalar
 | Qué | Para qué | Probado con |
 |---|---|---|
@@ -74,6 +76,10 @@ Solo recompila lo que cambió. No lanzar dos a la vez: comparten `build/gen`.
 
 **Versión «máquina»** (`vmpc`, `vmvita`): `src/vm/cil.cpp` lee las librerías .NET, `clases.cpp` coloca las clases, `compila.cpp` prepara cada función la primera vez que se usa, `corre.cpp` la ejecuta y `datos.cpp` lee los datos de los guiones. `tools/genera_nativas.py` une solas las funciones `n_*` de `src/rt`. En la Vita hace falta `ShogunShowdown_Data/Managed`. Lo que cambie en `src/rt` vale para las dos versiones: para leer un campo de una clase del juego usar `CAMPO(...)` y para llamar a su lógica `logica<...>(...)`, nunca `O_*` directamente.
 
+**Funciones por adelantado:** `recursos/funciones.txt` dice cuáles preparar mientras se ve la portada (`src/vm/aprende.cpp`). Si cambia `src/cs`, las líneas de esas librerías dejan de valer (el juego va igual, con algún tirón más) y hay que rehacerla: jugar con `shogun_vm.exe` y `APRENDE=lista.txt` (una lista nueva por partida), pasar los menús con `EXE=build/pc/shogun_vm.exe bash tools/pruebas_menu.sh` y juntarlo todo con `py -3 tools/junta_funciones.py recursos/funciones.txt <listas>`. Para probarla en PC: `FUNCIONES=recursos/funciones.txt ADELANTA=2000` (microsegundos por cuadro); con `TIEMPOS=1` se ven las que aún faltan.
+
+**Buscar tirones:** compilar `corre.cpp` y `main_pc.cpp` con `-DVMPERF`, enlazar con el resto de `build/pc/obj_vm` y jugar con `TIEMPOS=12`: cada cuadro que pase de 12 ms sale desglosado por función.
+
 Si cambia `tools/texturas.py` hay que rehacer los datos y volver a copiarlos:
 ```bash
 py -3 tools/prepara_datos.py "<carpeta del juego>" "<copia de ShogunShowdown_Data para la Vita>"
@@ -127,7 +133,9 @@ Ejemplo: `bot400004` es la opción 400 con la semilla 4. El jugador automático 
 | `bash tools/pruebas_menu.sh` | Recorre todos los menús. Tarda alrededor de 1 minuto; fotos en `work/capturas`, registros en `work/pr` |
 | `bash tools/juega_partidas.sh <exe> <nombre>` | Juega 4 partidas repetibles y guarda fotos y sonido en `work/partidas/<nombre>` |
 | `py -3 tools/compara_partidas.py <nombre1> <nombre2>` | Dice si dos versiones se ven y suenan igual |
-| `pwsh tools/ensayo_vm.ps1` y `build/pc/prueba_vm.exe build/vm <Managed> build/vm/ensayo.txt` | Compara la máquina con .NET en 280 casos |
+| `cmake -DMAQUINA=ON -DVIGILA=ON` (carpeta aparte, p. ej. `build/vita_vig3`) | Versión que busca parones: `src/vita/vigila.cpp` apunta en `vigila.txt` qué función, archivo o petición de memoria estaba en marcha. No publicar |
+| `TARJETA=ms` (PC) | Imita una tarjeta lenta al guardar |
+| `pwsh tools/ensayo_vm.ps1` y `build/pc/prueba_vm.exe build/vm <Managed> build/vm/ensayo.txt` | Compara la máquina con .NET en 301 casos. `SINJUNTAR=1` (PC) apaga la copia de funciones pequeñas, para buscar un fallo |
 | `RITMO=40` delante de `juega_partidas.sh` | El sonido avanza como si el juego fuera a 40 FPS, como en la consola |
 | `build/pc/prueba_vm.exe build/cs <Managed> work/casos.txt` | Compara la máquina con el juego original en 3.120 cálculos |
 | `py -3 tools/mosaico.py <nombre> 100,200` | Junta varias fotos de `work/capturas` en una |
@@ -162,7 +170,7 @@ Archivos opcionales en `ux0:data/shogunshowdown/`. **Borrarlos al terminar.**
 | `botones.txt` | Pulsaciones de `tools/pulsa.py`; el juego se maneja solo |
 | `fotos.txt` | Números de cuadro; deja `foto_<n>.bmp` |
 | `azar.txt` | Un número (p. ej. `1798200000`): la partida sale siempre igual. Solo para pruebas |
-| `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación. `mando`: anota cada botón que llega, por las dos lecturas de la consola |
+| `opciones.txt` | `medir`: tiempo de cada etapa de dibujo (va más lento). `banco`: coste de cada operación. `sonidoviejo`: el hilo del sonido cierra él los sonidos que acaban, como antes (con el VPK de pruebas el registro dice además en qué se va cada pico). `mando`: anota cada botón que llega, por las dos lecturas de la consola |
 | `ver.txt` | Enseña todas las láminas a la vez |
 
 En `botones.txt`, `vitaL`, `vitaR`, `toqueIzq` y `toqueDer` son los controles propios de la Vita; el reparto de cada uno está en `Gamepad.Lee` (`src/cs/Entrada.cs`) y sus dibujos en `S_InputGlyphs` (`src/cs/Juego.cs`) y `src/unity/botones.cpp`. Ese archivo redibuja tres láminas al leerlas: `GamepadGlyphs` (botones), `GamepadShape` (la Vita de Opciones › Mando) y `ControlsButton` (icono). `HOJA=GamepadGlyphs` en PC guarda la lámina ya cambiada en `build/tmp`.

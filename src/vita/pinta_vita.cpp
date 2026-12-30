@@ -293,19 +293,13 @@ void pintaCuadro(const Pintura &p) {
     int t = est.tandas, n = est.puntos; est.tandas = est.puntos = 0;
     auto pantalla = [] { glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, kAncho, kAlto); };
     etapa(-1); a(hLuz); lamina(p, p.luces, hLuz.w, hLuz.h, true); etapa(0);
-    // Los halos salen con uno o dos cuadros de retraso, uno en cada cuadro: no se nota y ahorra la mitad.
-    static int turno = 0; turno ^= 1;
+    // Los dos halos se hacen antes de usarlos, en el mismo cuadro: con retraso, a 30 FPS los letreros que se mueven dejaban rastro.
     const bool fondo = !p.baja.t.empty(); int t1 = 0; const int t2 = hazTabla(p.efAlta, 1);
-    if (fondo) {
-        a(hBaja); lamina(p, p.baja, kJuegoA, kJuegoB, false); etapa(1);
-        t1 = hazTabla(p.efBaja, 0); finalDoble(p.efBaja, t1, p.efAlta, t2, 10);
-    }
+    if (fondo) { a(hBaja); lamina(p, p.baja, kJuegoA, kJuegoB, false); etapa(1); t1 = hazTabla(p.efBaja, 0); hazHalo(hBaja, p.efBaja, haBaja, 2); }
+    if (p.efAlta.brillo > 0) { if (fondo) final(hBaja, hBaja2, p.efBaja, texHalo(haBaja), t1, false, 5); a(hAlta); lamina(p, p.alta, kAncho, kAlto, false); etapa(6); }
+    hazHalo(hAlta, p.efAlta, haAlta, 7);
+    if (fondo) finalDoble(p.efBaja, t1, p.efAlta, t2, 10);
     pantalla(); lamina(p, p.alta, kAncho, kAlto, false, &p.efAlta, texHalo(haAlta), t2); etapa(11);
-    if (turno && fondo) hazHalo(hBaja, p.efBaja, haBaja, 2);
-    if (!turno || !fondo) {
-        if (p.efAlta.brillo > 0) { if (fondo) final(hBaja, hBaja2, p.efBaja, texHalo(haBaja), t1, false, 5); a(hAlta); lamina(p, p.alta, kAncho, kAlto, false); etapa(6); }
-        hazHalo(hAlta, p.efAlta, haAlta, 7);
-    }
     static int ver = -1; if (ver < 0) { ver = 0; if (FILE *f = abrePrueba("ver.txt")) { ver = 9; fclose(f); } }
     if (ver == 9) {  // para buscar fallos: todas las laminas a la vez
         pantalla(); glClearColor(0.3f, 0, 0.3f, 1); glClear(GL_COLOR_BUFFER_BIT); plano(); glUseProgram(pSube.id); glUniform1f(pSube.k, 1); int i = 0;

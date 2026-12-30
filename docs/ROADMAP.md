@@ -6,7 +6,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC (incluye Vita3K) · ⬜ pend
 | Decisión | Estado |
 |---|---|
 | Ruta A (motor propio + lógica traducida), ver [VIABILIDAD.md](VIABILIDAD.md) | Decidido (23-12-2026) |
-| 60 FPS fijos | Decidido (23-12-2026) |
+| 30 FPS fijos (antes 60) | Decidido (29-12-2026). ✅ en la 79 la traducida aguanta 29,9 de mediana, con bajones a 24-29 |
 | Relojes 500/222 MHz | Decidido (los sube el usuario) |
 | Primero al 100 % en Vita3K, con carpeta propia | Decidido |
 
@@ -20,7 +20,7 @@ Leyenda: ✅ visto en la Vita · 🖥️ solo en PC (incluye Vita3K) · ⬜ pend
 | H4 | Menús, opciones y controles de Vita | Se navega todo el menú con botones | 🖥️ todas las páginas, también Teclado, Mouse y Borrar partida (25-12-2026). Cambiar una tecla solo se puede cancelar (START o círculo): la Vita no tiene teclado. ✅ en la Vita solo se han visto la portada y los dibujos de los botones |
 | H5 | Primer combate | Se gana una sala completa, con las mismas reglas que en PC | 🖥️ combates completos hasta los jefes. ✅ tutorial visto en la Vita |
 | H6 | Primera prueba en la consola | Captura del combate y primeras cifras reales | ✅ hecho el 24-12-2026 en una PCH-2000 (cifras abajo) |
-| H7 | Partida completa | Mapa, tiendas, campamento, jefes y final | 🖥️ mapa, tiendas, campamento, jefes, Shogun, final y jefe secreto |
+| H7 | Partida completa | Mapa, tiendas, campamento, jefes y final | ✅ día 1 completo hasta el Shogun en la Vita, jugado por la máquina (28-12-2026). 🖥️ mapa, tiendas, campamento, jefes, Shogun, final y jefe secreto |
 | H8 | Todo el contenido | Todos los héroes, losetas, enemigos, desbloqueos, idiomas y guardado | 🖥️ 5 héroes, días 1 y 7, desbloqueos y guardado; las 42 losetas del héroe usadas; aparecen los 22 enemigos normales y los 15 jefes, y atacan todos menos Barricade, Dummy, Thorns y CorruptedProgeny, a los que no se ha visto atacar (25-12-2026, en PC). Sin comprobar una a una las habilidades |
 | H9 | Luces, brillo y partículas como el original | Comparación lado a lado con el PC | 🖥️ luces, brillo, color y partículas. En la Vita el brillo se calcula con menos muestras (ver abajo) |
 | H10 | 100 % en Vita3K | Lista completa de pruebas sin fallos | 🖥️ casi: el repaso de losetas, enemigos y jefes se ha hecho en PC; en Vita3K, portada, Teclado, tutorial, combates y un jefe (Iwao) |
@@ -65,7 +65,7 @@ Se compila con `bash tools/compila.sh vmvita` (`build/vita_vm/shogun.vpk`). La v
 | Comprobación | Resultado |
 |---|---|
 | Cálculos contra el juego original | 50 funciones, 3.120 casos: idénticos bit a bit |
-| Ensayo propio contra .NET (errores, listas, textos, avisos, corrutinas) | 40 casos con 7 valores: 280 de 280 iguales |
+| Ensayo propio contra .NET (errores, listas, textos, avisos, corrutinas) | 43 casos con 7 valores: 301 de 301 iguales |
 | 4 partidas automáticas en PC (75 s cada una) contra la versión traducida | 120 fotos y todo el sonido idénticos |
 | Una partida en Vita3K contra la versión traducida | 6 fotos idénticas, 0 errores |
 | Si faltan las librerías | Lo dice en pantalla con el nombre del archivo |
@@ -90,6 +90,106 @@ Misma partida automática en la consola (PCH-1010, 333/222/111, de fábrica), co
 **Sin explicar:** la foto del cuadro 1200 es idéntica en las dos; la del 2400 muestra el mismo combate con la animación desfasada unos instantes. La máquina repetida tampoco coincide del todo consigo misma (0,01 %). En Vita3K y en PC sí son idénticas. No es el ritmo del sonido: en PC, con `RITMO=40`, las 120 fotos salen iguales.
 
 Falta: medirla a 500/222, el resto de menús, héroes y jefes con esta versión y, si no llega, pasar la lista de operaciones a código ARM.
+
+### Dibujo en otro núcleo: medido, no mejora (29-12-2026)
+Mandar el cuadro a la gráfica va ahora en el núcleo 1 (`src/vita/main_vita.cpp`, `pintaPrepara` y `pintaCuadro`): mientras tanto, el principal hace la lógica del siguiente. Armar el cuadro sigue en el principal. Añade hasta un cuadro de retraso entre pulsar y verlo. En Vita3K, las dos versiones dan 4 fotos idénticas a las de antes (`opciones.txt` con `unhilo`). 
+✅ Medido en la Vita 79, traducida, relojes de fábrica, la misma partida 3 veces de cada forma (capturas correctas, 0 errores):
+| | Aparte | En el principal |
+|---|---|---|
+| FPS: mediana y peor tramo | 40,5 y 32 | 40,6 y 36 |
+| Trabajo del principal por cuadro | 12 ms | 12 ms |
+| Espera a la gráfica al entregar | 21 ms (en el núcleo 1) | 10 ms |
+| Núcleos 0/1 | 38-42 / 13-14 % | 50-57 / 4 % |
+| Montón / sonido medio | 76 MiB / hasta 0,2 ms | igual |
+
+`[GPU-bound]`: el procesador ya cabe en 16,7 ms; manda la gráfica a 111 MHz. No gana nada y añade retraso: **quitado** el 29-12.
+
+### 30 FPS fijos 🖥️ (29-12-2026)
+Dos pasos de lógica de 1/60 por cuadro dibujado y un cuadro cada dos refrescos (`src/vita/main_vita.cpp`). Las fotos y los botones de prueba cuentan pasos, igual que en PC. En Vita3K, las dos versiones van a 30,0 salvo en las cargas. Visto: un letrero que entra deslizándose deja un rastro del resplandor, porque este se calcula un cuadro sí y otro no. 
+
+✅ Vita 79, traducida, relojes de fábrica, una partida de cada (segundos 7 a 293 de juego); `halos` en `opciones.txt` calcula los dos resplandores en cada cuadro:
+| | Sin `halos` | Con `halos` |
+|---|---|---|
+| FPS: mediana / peor tramo / tramos < 29 | 29,9 / 25 / 13 de 58 | 29,8 / 24 / 14 de 59 |
+| Montón (la de `halos` duró más) / VRAM libre | 81 / 4,5 MiB | 87 / 3,9 MiB |
+| Sonido: media y pico | 0,17 y 0,45 ms | 0,22 y 0,37 ms |
+| Núcleos 0/1/2/3 | 65/4/9/20 % | 89/5/10/25 % |
+
+El rastro no se ha podido ver en la consola (la captura salió sin el letrero). La «máquina», medida después (29-12): **no llega a 30** (mediana 27,3; `[CPU-bound]`).
+
+**De serie 🖥️ (29-12):** los dos resplandores se calculan en cada cuadro y antes de usarlos, así que salen sin retraso (`pintaCuadro`; ya no existe `halos`). En Vita3K desaparece el rastro y las fotos se parecen mucho más a las del PC (píxeles distintos: 29 % → 3,4 %, 8,7 % → 1,4 %). ✅ Visto en la 79 (29-12, 13:28): «LA ERRANTE» entra sin rastro; partida larga 29,8 FPS de mediana (peor 24,6; 11 de 55 tramos < 29), montón 70-82 MiB, VRAM libre 4,5 MiB, sonido 0,31 ms de media como mucho con picos sueltos de 5,7-6,2 ms (**fuera del límite**), núcleos hasta 96/5/11/27 %.
+
+### Traducida frente a «máquina», con los cambios del 29-12 ✅ medido en la consola (PCH-2000, la 79)
+Relojes de fábrica (333/222/111). Misma partida automática, 3 veces cada una; combates del principio (segundos 7 a 53 de juego). En PC las dos dan 120 fotos y sonido idénticos (4 partidas). Sin capturas de pantalla.
+| | Traducida | Máquina |
+|---|---|---|
+| FPS: mediana y peor tramo | 40,7 y 37 | 38,3 y 33 |
+| Lógica por cuadro | 6,1 ms | 8,7 ms |
+| Tirón más largo ya en juego | 0,74 s | 1,27 s |
+| Última carga del arranque | 18,2 s | 22,1 s |
+| Montón del juego | 70-72 MiB | 96-101 MiB |
+| VRAM libre de vitaGL (de 112 MiB) | 4,6 MiB | 4,6 MiB |
+| Sonido por cuadro: media y pico | 0,11-0,23 y 0,66 ms: cumple | 0,10-0,20 y 1,70 ms (un pico fuera de límite) |
+| Núcleos 0/1/2/3 | 51-76 / 4 / 7-10 / 19-31 % | 63-81 / 3-4 / 7-10 / 19-40 % |
+| Errores | 0 | 0 |
+
+El total de RAM no se ha medido. Ninguna llega a 60 FPS.
+
+### Tirones de la primera vez (28-12-2026) ✅ medido en la consola (PCH-2000, la 79)
+Relojes de fábrica (333/222/111). Misma partida automática, con los gráficos ya guardados, una vez cada versión:
+| Tramo | 1.0.2 | Nueva |
+|---|---|---|
+| Entrar en la partida: cuadro más largo / lógica | 7,3 / 3,6 s | 6,6 / 2,9 s |
+| Primera sala tras entrar | 2,4 s | 2,2 s |
+| Salas siguientes, cuadro más largo de 5 tramos | 222, 183, 78, 248, 82 ms | 193, 147, 68, 138, 80 ms |
+| Montón | 94,8 MiB | 96,4 MiB |
+
+Mejora, pero menos que en Vita3K. Lo que queda, medido en PC (`shogun_perf.exe`, compilado con `-DVMPERF`, y `TIEMPOS=12`):
+- Al entrar, el segundo cuadro lento es sobre todo TextMeshPro rellenando las tablas de letras de reserva (19.700 caracteres).
+- En juego, muchos salen de crear y colocar los textos de los recuadros (`InfoBox`, `GenerateTextMesh`, `LayoutRebuilder`).
+
+**Partida completa ✅:** el jugador automático (`bot100001`) hizo el día 1 entero hasta el Shogun y desbloqueó el día 2: unos 16 minutos, 0 errores. Mediana 35 FPS (peor tramo de 5 s: 18); procesador 19,4 ms por cuadro; tirón típico de cada tramo 124 ms, el peor de 1,08 s en la zona del Shogun; sonido 0,1-0,3 ms de media (pico suelto de 2 ms); núcleos 73/4/7/19 % de mediana (máximo 98/5/11/38).
+**Memoria total, primera medida:** USER_RW 343,6 MiB más PHYCONT 24 MiB = 367,6 (límite 381: cumple). Es lo reservado, no cambió en toda la partida; el montón dentro llegó a 113,9 y bajó a 104. VRAM reservada: los 112 MiB enteros, porque vitaGL la toma toda; dentro le quedan 3,9-4,7 MiB libres.
+
+Comparación anterior en Vita3K:
+La máquina prepara cada función la primera vez que se usa. Ahora `recursos/funciones.txt` lleva las 8.510 que se usaron en 10 partidas automáticas y los menús (solo números de fila de las librerías, sin nombres de métodos ni código), y se preparan en los huecos libres de cada cuadro. Las que falten se apuntan en `graficos/funciones.txt` para la siguiente vez.
+| Misma partida en Vita3K (tiempos del PC, solo valen para comparar) | 1.0.2 (1 vez) | Ahora (2 veces) |
+|---|---|---|
+| Lógica: cuadro más largo de cada tramo de 5 s en juego | 128-213 ms | 13-61 ms |
+| Al entrar en la partida | 1.863 ms | 914 y 1.210 ms |
+| Montón del juego | 92-98 MiB | 95 MiB (medido en una compilación intermedia) |
+
+- En PC, 4 partidas que no se usaron para hacer la lista: 120 fotos y sonido idénticos a la 1.0.2, 0 excepciones. En Vita3K, 4 fotos idénticas.
+- Una compilación intermedia se quedó 30 s parada una vez en Vita3K, en plena partida. No se ha repetido en 2 partidas iguales con la definitiva. Causa sin confirmar.
+- `[CPU-bound]`: en la consola, preparar cuesta unos 0,4 ms por función. Si se entra en la partida nada más ver la portada, quedará parte por preparar.
+
+### Letras y textos de los recuadros (28-12-2026) medido en la Vita 79 (PCH-2000, 333/222/111)
+Tres cambios en `src/vm`: las tablas con números como clave se buscan y rellenan de un paso, las funciones muy pequeñas se copian dentro de quien las llama, y los textos se comparan de un paso.
+| Medida (tiempos del PC, solo valen para comparar) | Antes (2 veces) | Ahora |
+|---|---|---|
+| PC: entrar en la partida, primer cuadro largo | 146 y 136 ms | 134 y 113 ms (2 veces) |
+| PC: segundo cuadro largo, el de las tablas de letras | 63 y 68 ms | 40 y 38 ms (2 veces) |
+| Vita3K: lógica al entrar en la partida | 914 y 1.210 ms | 800 ms (1 vez) |
+| Vita3K: lógica, cuadro más largo de cada 5 s en juego | 13-61 ms | 8-45 ms (1 vez) |
+| Lista de operaciones en memoria | 2,2 MiB | 3,9 MiB |
+
+| **Vita 79:** lógica del arranque | 4.616 ms | 3.259 ms |
+| **Vita 79:** lógica al entrar en la partida (cuadro más largo) | 2.868 ms | 2.809 ms |
+| **Vita 79:** lógica del cuadro siguiente, el de las tablas de letras | 2.137 ms | 1.277 ms |
+| **Vita 79:** lógica media por cuadro en juego | 6,1-11,0 ms | 5,9-11,9 ms |
+
+- En la Vita, la segunda partida (1 vez, 62 s). En juego los tirones son parecidos (66-179 ms antes, 48-163 ahora). Montón 97,6 MiB; sonido 0,11-0,19 ms de media (pico 6,9 al cargar); núcleos 63-80/4/7/19-47 %.
+- **Fallo abierto:** la primera partida en la Vita se quedó **28 s parada** al entrar (lógica 28.190 ms, 1.068 trozos de música tarde). La segunda, no. El principal estaba ocupado al 99 % y el ayudante del sonido, atascado. Sospecha sin confirmar: la tarjeta tardó en guardar la partida, porque ese cuadro guarda.
+- Descartado en Vita3K con la versión vigilante (16 partidas): pedir memoria no se atasca. Los parones de allí (1-6 s) coinciden con el PC cargado por otras sesiones: todo sale 2-3 veces más lento a la vez.
+- 29-12, en la 79: 7 partidas de 45 s sin el arreglo del guardado y 7 con él, sin parón (las cargas largas del arranque, de 4-8 s, sí salen).
+
+### Guardar sin parar el juego (28-12-2026) 🖥️ sin ver en la consola
+`src/rt/guardado.cpp`: las partidas y el registro los escribe un hilo aparte (núcleo 2), en orden y con archivo intermedio. Leer algo pendiente devuelve lo último guardado. Si se cierra el juego de golpe mientras la tarjeta está atascada, se pierde lo que quede en cola.
+- PC con tarjeta lenta fingida (`TARJETA=3000`): 2 partidas idénticas a la versión anterior (46 fotos, sonido y archivos guardados). Menús con `TARJETA=400`: 0 excepciones y el borrado deja 0 archivos.
+- Vita3K: 2 partidas. En una, la foto 400 (portada) salió con otro resplandor, con el PC muy cargado; en la repetición, idéntica. Sin explicar.
+
+- 8 partidas en PC contra la versión anterior: 212 fotos y todo el sonido idénticos. La única excepción sale igual en las dos (la del salto de jefe en jefe). 4 fotos idénticas en Vita3K. Menús: 0 excepciones.
+- `[CPU-bound]`: lo que queda al entrar es sobre todo crear objetos y leer recursos; en los recuadros, colocar las letras una a una. Guardar la partida cuesta 2 ms en el PC; en la consola, sin medir.
 
 ### Fallo corregido en el traductor (27-12-2026)
 Si una clase repite el nombre de un campo de su clase madre, la limpieza de memoria miraba dos veces uno y olvidaba el otro: podía borrar algo en uso. Afectaba a 29 clases (jefes, enemigos, tutoriales y letras). Lo descubrió la comparación con la máquina. Arreglado; 4 partidas idénticas antes y después. **La 00.13 y anteriores llevan el fallo**; no consta ningún cierre causado por él.
@@ -135,7 +235,7 @@ Versión de GitHub `b42a5b04`, más las guías que solo están en la copia local
 | Imagen de controles para el README | ⬜ hay tabla, no imagen |
 | 60 FPS; medir a 500/222 y el total de RAM y VRAM | ⬜ 34-44 FPS con los relojes de fábrica |
 | Usar los 4 núcleos | ⬜ a medias: el juego en el 0, sonido en el 1 y ayudante en el 2. Pintar desde otro núcleo ayudó a otros ports que limitaba el procesador |
-| Partida completa y sesión de una hora en la consola | ⬜ |
+| Partida completa y sesión de una hora en la consola | ✅ partida completa del día 1 (automática, 16 min); ⬜ una hora seguida |
 | GIF para comprobar el movimiento; hilo vigilante si se cuelga | ⬜ |
 | Jugar en red local (guía 27) | no aplica: es de un jugador |
 
@@ -200,6 +300,7 @@ La limpieza de memoria se reparte entre cuadros: en Vita3K su peor cuadro bajó 
 | 27-12-2026 | 00.14 «máquina» (`2FD14A3D5CB2…CD3130`) | montón 100 MiB en Vita3K | vitaGL deja 4,5 MiB libres | hasta 0,22 ms: cumple | 45-92 / 3-4 / 6-7 / 13-26 % | 36 combate | 333/222/111 (de fábrica) | ✅ combates del primer día en la Vita (PCH-1010), 0 errores; instalada |
 | 28-12-2026 | 00.15 «máquina» de jugar (`9C24418CF2EC…5655EA`) | montón 95-101 MiB (el total no se ha medido) | vitaGL libre 4,5 MiB | 0,11-0,16 ms de media (máx. 0,57): cumple | 49-73 / 3-4 / 6-7 / 14-15 % en combate | 31-41 combate; portada a los 7 s de encender la gráfica | 333/222/111 (de fábrica) | ✅ vista en la Vita (PCH-1010): primera preparación con los archivos de Steam (85-86 s, datos correctos), pantalla de carga, portada y una partida corta sin errores. Las cifras son de la penúltima compilación, que solo se diferencia en la pantalla de carga |
 | 28-12-2026 | 00.50 «máquina» de jugar (`15DBB868677B…5976C7`) | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | igual que la 00.15 | no aplica | ✅ arranca hasta la portada del juego desde la LiveArea, 44 FPS ahí, 0 errores (500/222 y partida, sin probar); es la última 00.15 con otro número de versión; arranca hasta la portada en Vita3K. Publicada como 0.5.0 |
+| 28-12-2026 | posterior a la 1.0.2, aún con su número (`AC975AC5DF97…CA8AFF`) | 367,6 MiB reservados: cumple | 112 MiB reservados por vitaGL (3,9-4,7 libres dentro): justo en el límite | 0,1-0,3 ms de media: cumple | 73 / 4 / 7 / 19 % | 35 de mediana en la partida entera; 43 portada | 333/222/111 (de fábrica) | ✅ partida completa en la Vita (PCH-2000), 0 errores; no llega a 60; sin publicar |
 
 ## Cambios respecto al original
 De fábrica, ninguno. En MODS se pueden quitar partículas (menos o ninguna), estelas, resplandor, bordes oscuros y rayos de luz; todos vuelven con «Original».

@@ -18,11 +18,12 @@ struct Op { uint16_t o, d, a, b; Dato m; };
 struct Captura { Clase *k; uint32_t h, fin; };
 struct Region2 { uint32_t ini, fin; bool final, fallo; uint16_t ex, guarda; uint32_t cini, cfin; std::vector<Captura> cl; };  // cini-cfin: tramo que la contiene
 using Nativa = void (*)(uint64_t *);
-enum Tipo : uint8_t { F_SIN, F_IL, F_NAT, F_DELEG, F_CEROS, F_CREA, F_GETGEN, F_SETGEN, F_SALTO, F_ELIGE };
+enum Tipo : uint8_t { F_SIN, F_IL, F_NAT, F_DELEG, F_CEROS, F_CREA, F_GETGEN, F_SETGEN, F_SALTO, F_ELIGE, F_BUSCA, F_METE };
 struct Fun {
-    T *t; Met *m; Ts ma; Tipo tipo; bool desempaca, original; uint16_t nargs, nret, marco, nloc; Clas kret; Acc aret;
-    const Op *ops; uint32_t nops; std::vector<Region2> *reg; Nativa nat; std::vector<Clase *> extra; T *x; Fun *salto; std::string *nombre;
+    T *t; Met *m; Ts ma; Tipo tipo; bool desempaca, original, enLista, enMarcha; uint16_t nargs, nret, marco, nloc; Clas kret; Acc aret;
+    const Op *ops; uint32_t nops; std::vector<Region2> *reg; Nativa nat; std::vector<Clase *> extra; T *x; Fun *salto; std::string *nombre; struct Dicc *dic;
 };
+struct Dicc { uint32_t cubos, entradas, cuenta, libres, version, compara, tam, codigo, sig, clave, valor, tv; };   // donde estan las piezas de una tabla con numeros como clave
 Info *info(T *t);                  // clase de casilla y tamano
 inline uint32_t casillas(T *t) { Info *i = info(t); return i->k == K_V ? (i->tam + 7) / 8 : 1; }
 void dispone(Info *i);             // coloca los campos
@@ -44,6 +45,11 @@ Obj *cadFija(const uint16_t *s, int n);
 uint64_t *entra(); void sale(uint64_t *);     // casillas libres para llamar desde el motor
 void llama(void *f, const uint64_t *a, int n, uint64_t *r, int nr);   // desde el motor: n casillas de entrada y nr de vuelta
 void marcaEstaticos();
-extern int funciones, operaciones;
+extern void (*alPreparar)(Fun *);
+// Funciones aprendidas de otras partidas (aprende.cpp)
+void iniciaAprendidas(const std::string &defabrica, const std::string &propio);   // las dos listas; en la propia se apuntaran las nuevas
+int adelanta(uint64_t (*reloj)(), uint64_t us);                                    // prepara unas cuantas, sin pasar mucho de us
+int guardaAprendidas();
+extern int funciones, operaciones, juntadas;
 struct NatFila { const char *n; int pars; Nativa f; }; extern const NatFila nativas[];
 }

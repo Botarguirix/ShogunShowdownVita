@@ -1,4 +1,6 @@
 // Ejecuta las operaciones preparadas por compila.cpp.
+#include <algorithm>
+#include <chrono>
 #include <map>
 #ifdef _WIN32
 #include <malloc.h>
@@ -38,7 +40,22 @@ static uint32_t ejecuta(const Fun *f, R *F, uint32_t pc, uint32_t ini, uint32_t 
 #ifdef VMPILA   // para buscar fallos: que funciones habia a medias
 struct Medias { const Fun *f; Medias *prev; Marco *m; }; static Medias *medias;
 struct Apunta { Medias m; Apunta(const Fun *f) : m{f, medias, cima_exc} { medias = &m; } ~Apunta() { medias = m.prev; } };
+int diMedias(char *b, int n) {   // las de mas adentro primero; la llama otro hilo, solo para buscar parones
+    int u = 0, k = 0; for (Medias *m = medias; m && k < 40 && u < n - 200; m = m->prev, k++) { const Fun *f = m->f; u += snprintf(b + u, n - u, "   %s::%s\n", f->t && f->t->f == F_CLASE ? f->t->d->nombre : "?", f->m->nombre); }
+    return u;
+}
 void pilaDe(Obj *e) { printf("excepcion %s:", e ? e->k->nombre : "?"); int n = 0; for (Medias *m = medias; m && n < 14; m = m->prev, n++) printf(" < %s", (texto(m->f->t) + "::" + m->f->m->nombre).c_str()); puts(""); }
+#endif
+#ifdef VMPERF   // para buscar tirones: cuanto tarda cada funcion, con lo que llama, en un cuadro
+struct Coste { double ms = 0, solo = 0; int n = 0; }; static std::map<const Fun *, Coste> costes;
+static double ahoraMs() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+static double dentroMs = 0;   // lo que han tardado las llamadas de la funcion en marcha
+struct Mide { const Fun *f; double antes = dentroMs, t = ahoraMs(); Mide(const Fun *f) : f(f) { dentroMs = 0; } ~Mide() { const double d = ahoraMs() - t; Coste &c = costes[f]; c.ms += d; c.solo += d - dentroMs; c.n++; dentroMs = antes + d; } };
+void costesDe(bool ver) {
+    if (ver) { std::vector<std::pair<const Fun *, Coste>> v(costes.begin(), costes.end()); std::sort(v.begin(), v.end(), [](auto &a, auto &b) { return a.second.solo > b.second.solo; });
+        for (size_t i = 0; i < v.size() && i < 45; i++) printf("  %7.2f ms, total %7.2f, %6d %s%s::%s\n", v[i].second.solo, v[i].second.ms, v[i].second.n, v[i].first->tipo == F_NAT ? "[motor] " : "", texto(v[i].first->t).c_str(), v[i].first->m->nombre); }
+    costes.clear();
+}
 #endif
 // Un tramo protegido: ejecuta el cuerpo y, si algo falla, el tramo que lo recoge. Devuelve donde seguir.
 static __attribute__((noinline)) uint32_t tramo(const Fun *f, R *F, const Region2 *r) {
@@ -60,12 +77,35 @@ static __attribute__((noinline)) uint32_t tramo(const Fun *f, R *F, const Region
     if (r->final && !r->fallo) ejecuta(f, F, r->cl[0].h, r->cl[0].h, r->cl[0].fin);
     return t;
 }
+// Tablas (Dictionary) con enteros como clave y sin comparador propio: lo mismo que hace la biblioteca, en un paso. Lo poco comun va por el camino original.
+#define DIC(x, t) (*(t *)(o + d.x))
+static bool rapidaBusca(const Fun *f, R *F) {
+    const Dicc &d = *f->dic; char *o = F[0].c; if (!o || DIC(compara, void *)) return false;
+    const Arr *b = DIC(cubos, Arr *); const uint32_t k = F[1].u, h = k & 0x7fffffff; if (!b) { F[0].i = -1; return true; }
+    const Arr *e = DIC(entradas, Arr *); const char *es = (const char *)e + Arr::kCab; int32_t i = ((const int32_t *)((const char *)b + Arr::kCab))[h % (uint32_t)b->n] - 1;
+    while ((uint32_t)i < (uint32_t)e->n) { const char *q = es + (size_t)i * d.tam; if (*(const uint32_t *)(q + d.clave) == k) break; i = *(const int32_t *)(q + d.sig); }
+    F[0].i = i; return true;
+}
+static bool rapidaMete(const Fun *f, R *F) {
+    const Dicc &d = *f->dic; char *o = F[0].c; if (!o || DIC(compara, void *)) return false;
+    Arr *b = DIC(cubos, Arr *), *e = DIC(entradas, Arr *); const uint32_t k = F[1].u, h = k & 0x7fffffff; const int32_t n = DIC(cuenta, int32_t); if (!b || !e || n >= e->n || DIC(libres, int32_t) > 0) return false;
+    char *es = (char *)e + Arr::kCab; int32_t &c = ((int32_t *)((char *)b + Arr::kCab))[h % (uint32_t)b->n];
+    for (int32_t i = c - 1; (uint32_t)i < (uint32_t)e->n;) { const char *q = es + (size_t)i * d.tam; if (*(const uint32_t *)(q + d.clave) == k) return false; i = *(const int32_t *)(q + d.sig); }   // ya estaba
+    char *q = es + (size_t)n * d.tam; DIC(version, int32_t)++; DIC(cuenta, int32_t) = n + 1;
+    *(int32_t *)(q + d.codigo) = (int32_t)h; *(int32_t *)(q + d.sig) = c - 1; *(uint32_t *)(q + d.clave) = k; memcpy(q + d.valor, F + 2, d.tv); c = n + 1; F[0].i = 1; return true;
+}
 static __attribute__((noinline)) void otra(Fun *f, R *F) {  // todo lo que no son operaciones ya preparadas
     for (;;) switch (f->tipo) {
         case F_SIN: prepara(f); break;
         case F_IL: if ((uint64_t *)F + f->marco > pilaVM + kCasillas) llena(); ejecuta(f, F, 0, 0, FIN); return;
         case F_SALTO: f = f->salto; break;
-        case F_NAT: { R *p = F + f->nargs; for (Clase *k : f->extra) (p++)->p = k; tope = (uint64_t *)p + 2; f->nat((uint64_t *)F); return; }
+        case F_NAT: { R *p = F + f->nargs; for (Clase *k : f->extra) (p++)->p = k;
+#ifdef VMPERF
+            Mide mi(f);
+#endif
+            tope = (uint64_t *)p + 2; f->nat((uint64_t *)F); return; }
+        case F_BUSCA: if (rapidaBusca(f, F)) return; f = f->salto; break;
+        case F_METE: if (rapidaMete(f, F)) return; f = f->salto; break;
         case F_CEROS: if (f->nombre) sin_hacer(f->nombre->c_str()); memset(F, 0, f->nret * 8u); return;
         case F_CREA: { Obj *o = nuevo(instancia(f->x)); F[1].o = o; otra(f->salto, F + 1); F[0].o = o; return; }
         case F_ELIGE: { nn(F[0].o); nn(F[1].o); Obj *o = nuevo(instancia(f->x)); F[5] = F[1]; F[4] = F[0]; F[3].o = o; otra(f->salto, F + 3); F[0].o = o; return; }
@@ -92,6 +132,9 @@ static uint32_t ejecuta(const Fun *f, R *F, uint32_t pc, uint32_t ini, uint32_t 
     static const void *const T[] = {VM_OPS(X)};
 #ifdef VMPILA
     Apunta ap(f);
+#endif
+#ifdef VMPERF
+    Mide mi(f);
 #endif
 #undef X
     const Op *const B = f->ops, *p = B + pc; Fun *g; uint64_t *const mio = (uint64_t *)F + f->marco; tope = mio;   // lo que el motor llame ira por encima de esta funcion

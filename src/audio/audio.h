@@ -21,4 +21,8 @@ bool ayuda();                              // un paso del hilo ayudante; falso s
 void prepara(std::vector<Pista> v);        // efectos que el ayudante puede ir dejando listos
 int tardes();                              // veces que la musica no llego a tiempo desde la ultima pregunta
 const char *aviso();                       // primer fallo encontrado, o nulo
+// Pruebas: con un reloj (microsegundos) puesto, picos() cuenta en que se fue la vuelta mas larga de la mezcla desde la ultima vez.
+extern uint64_t (*reloj)();
+extern bool liberaEnMezcla;                // como antes: la mezcla cierra ella los sonidos que acaban (para comparar)
+const char *picos();                       // nulo si ninguna paso de 1,4 ms (1 ms por cada cuadro de 1/60)
 }

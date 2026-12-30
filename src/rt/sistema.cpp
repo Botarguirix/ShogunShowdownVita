@@ -8,6 +8,7 @@
 #include <ctime>
 #include <map>
 
+#include "rt/guardado.h"
 #include "rt/motor_int.h"
 
 using Tramo = V_System_ReadOnlySpan_1_char;
@@ -83,6 +84,7 @@ Obj *n_System_Number_FormatSingle(float v, Obj *f, Obj *) { return cad(decimal(v
 Obj *n_System_Number_FormatDouble(double v, Obj *f, Obj *) { return cad(decimal(v, texto_de(f), 15)); }
 Obj *n_System_Number_FormatDecimal(V_System_Decimal v, Tramo f, Obj *) { return cad(decimal(deDecimal(v), deTramo(f), 15)); }
 using Sitio16 = V_System_Span_1_char;
+uint8_t n_System_SpanHelpers_SequenceEqual(iptr a, iptr b, uint64_t n) { return !n || a == b || !memcmp((const void *)a, (const void *)b, (size_t)n); }
 uint8_t n_System_Number_TryFormatInt32(int32_t v, Tramo f, Obj *, Sitio16 d, iptr n) { return copia(conSigno(v, deTramo(f), 32), d, n); }
 uint8_t n_System_Number_TryFormatInt64(int64_t v, Tramo f, Obj *, Sitio16 d, iptr n) { return copia(conSigno(v, deTramo(f), 64), d, n); }
 uint8_t n_System_Number_TryFormatUInt32(uint32_t v, Tramo f, Obj *, Sitio16 d, iptr n) { return copia(entero(v, false, deTramo(f), 32), d, n); }
@@ -219,23 +221,12 @@ Obj *n_System_DateTimeFormat_Format(V_System_DateTime d, Obj *f, Obj *) {
 
 // ---- archivos: el juego solo toca su carpeta de partida ----
 Obj *n_System_IO_Path_Combine(Obj *a, Obj *b) { return cad(texto_de(nn(a)) + "/" + texto_de(nn(b))); }
-uint8_t n_System_IO_File_Exists(Obj *r) { return tamArchivo(texto_de(r)) >= 0; }
-Obj *n_System_IO_File_ReadAllText(Obj *r) {
-    std::string p = texto_de(nn(r)); int64_t t = tamArchivo(p); std::vector<uint8_t> v;
-    if (t < 0 || (t > 0 && !leeTrozo(p, 0, (size_t)t, v))) lanza(E_OPERACION, "no se pudo leer el archivo");
-    return cad(std::string(v.begin(), v.end()));
-}
-static void escribeA(const std::string &p, const void *d, size_t n) {  // primero a un archivo aparte: un corte no deja la partida a medias
-    std::string t = p + ".tmp";
-    FILE *f = fopen(t.c_str(), "wb");
-    bool ok = f && fwrite(d, 1, n, f) == n;
-    if (f && fclose(f)) ok = false;
-    if (ok) { remove(p.c_str()); ok = rename(t.c_str(), p.c_str()) == 0; }
-    if (!ok) lanza(E_OPERACION, "no se pudo escribir el archivo");
-}
-void n_System_IO_File_WriteAllText(Obj *r, Obj *s) { std::string t = texto_de(s); escribeA(texto_de(nn(r)), t.data(), t.size()); }
-void n_System_IO_File_Delete(Obj *r) { remove(texto_de(nn(r)).c_str()); }
-void n_System_IO_File_Copy(Obj *a, Obj *b, uint8_t) { std::string p = texto_de(nn(a)); int64_t t = tamArchivo(p); std::vector<uint8_t> v; if (t < 0 || (t && !leeTrozo(p, 0, (size_t)t, v))) lanza(E_OPERACION, "no se pudo copiar"); escribeA(texto_de(nn(b)), v.data(), v.size()); }
+// Escribe un hilo aparte (guardado.cpp): si la tarjeta tarda, el juego no espera.
+uint8_t n_System_IO_File_Exists(Obj *r) { return guardado::existe(texto_de(r)); }
+Obj *n_System_IO_File_ReadAllText(Obj *r) { std::string d; if (!guardado::lee(texto_de(nn(r)), d)) lanza(E_OPERACION, "no se pudo leer el archivo"); return cad(d); }
+void n_System_IO_File_WriteAllText(Obj *r, Obj *s) { if (!guardado::guarda(texto_de(nn(r)), texto_de(s))) lanza(E_OPERACION, "no se pudo escribir el archivo"); }
+void n_System_IO_File_Delete(Obj *r) { guardado::borra(texto_de(nn(r))); }
+void n_System_IO_File_Copy(Obj *a, Obj *b, uint8_t) { std::string d; if (!guardado::lee(texto_de(nn(a)), d) || !guardado::guarda(texto_de(nn(b)), d)) lanza(E_OPERACION, "no se pudo copiar"); }
 
 // ---- JsonUtility ----
 #ifdef MAQUINA

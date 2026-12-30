@@ -7,7 +7,7 @@ include("${VITASDK}/share/vita.cmake" REQUIRED)
 set(CMAKE_CXX_STANDARD 17)
 set(VITA_APP_NAME "Shogun Showdown")
 set(VITA_TITLEID "SHGN00001")
-set(VITA_VERSION "01.02")
+set(VITA_VERSION "01.03")
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS} -d ATTRIBUTE2=12")
 # MAQUINA=ON: la consola lee la logica de las librerias del usuario (src/vm) y el VPK no lleva nada del juego.
 # MAQUINA=OFF: logica traducida (tools/compila.sh la genera); es privada y nunca se publica.
@@ -36,12 +36,18 @@ set_source_files_properties(${CMAKE_SOURCE_DIR}/src/vita/primera_vez.cpp ${CMAKE
 target_compile_options(shogun PRIVATE -O2 -Wall -Wextra -Wno-psabi -Wno-invalid-offsetof -fwrapv -fno-strict-aliasing -ffp-contract=off
   -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -ffunction-sections -fdata-sections)
 target_link_options(shogun PRIVATE -Wl,--gc-sections)
+option(VIGILA "Buscar parones: src/vita/vigila.cpp" OFF)
+if(VIGILA)
+  target_compile_definitions(shogun PRIVATE VIGILA VMPILA)
+  target_link_options(shogun PRIVATE -Wl,--wrap=_malloc_r -Wl,--wrap=_free_r -Wl,--wrap=sceIoOpen -Wl,--wrap=sceIoWrite -Wl,--wrap=sceIoRead -Wl,--wrap=sceIoClose -Wl,--wrap=sceIoRemove -Wl,--wrap=sceIoRename -Wl,--wrap=sceIoGetstat)
+endif()
 # vita-elf-create se cae (0xC0000374) si el codigo acaba pegado a un limite de 64 KB: se le deja siempre un hueco.
 if(MAQUINA)
   target_link_options(shogun PRIVATE -Wl,--defsym=__sce_headroom=0x2000)
 endif()
+# pthread entero: si no, libstdc++ cree que no hay hilos y std::mutex y los contadores de shared_ptr no hacen nada.
 target_link_libraries(shogun vitaGL vitashark SceShaccCgExt mathneon taihen_stub SceShaccCg_stub SceKernelDmacMgr_stub
-  SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceSysmodule_stub SceAppMgr_stub SceAppUtil_stub SceCtrl_stub SceTouch_stub ScePvf_stub ScePower_stub SceAudio_stub vorbis ogg z SceLibKernel_stub pthread m c)
+  SceCommonDialog_stub SceGxm_stub SceDisplay_stub SceSysmodule_stub SceAppMgr_stub SceAppUtil_stub SceCtrl_stub SceTouch_stub ScePvf_stub ScePower_stub SceAudio_stub vorbis ogg z SceLibKernel_stub -Wl,--whole-archive pthread -Wl,--no-whole-archive m c)
 vita_create_self(eboot.bin shogun UNSAFE)
 # Fuentes del menu MODS, con sus licencias (SIL OFL 1.1).
 file(GLOB LETRAS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/recursos/fuentes/*.ttf ${CMAKE_SOURCE_DIR}/recursos/fuentes/licencias/*.txt)
@@ -65,6 +71,9 @@ else()
   set(DIR_ARTE ${CMAKE_SOURCE_DIR})
 endif()
 list(APPEND PON FILE ${DIR_ARTE}/recursos/carga.pal carga.pal)
+if(MAQUINA)  # funciones que conviene preparar por adelantado: solo numeros de fila
+  list(APPEND PON FILE ${CMAKE_SOURCE_DIR}/recursos/funciones.txt funciones.txt)
+endif()
 file(WRITE ${CMAKE_BINARY_DIR}/pruebas.txt "VPK de pruebas\n")
 # Dos VPK con el mismo eboot.bin: el de jugar no mira ningun archivo de prueba; el de pruebas lleva la marca pruebas.txt.
 # vita_create_vpk va sumando opciones de una llamada a otra: hay que vaciarlas.
